@@ -157,6 +157,7 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
+const APP_VERSION = '1.5.0', APP_DATE = '12/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -331,6 +332,7 @@ function render() {
 }
 function banners() {
   let h = '';
+  if (U.newVer) h += `<div class="banner"><p>Nouvelle version <b>${esc(U.newVer)}</b> disponible.</p><button class="link" data-act="reload">Mettre à jour</button></div>`;
   if (!storageOk) h += `<div class="banner"><p><b>Stockage indisponible.</b> Ici, les données ne seront pas gardées. Ouvre l'app depuis l'écran d'accueil de ton iPhone.</p></div>`;
   if (S.demo) h += `<div class="banner"><p>Ce sont des <b>données d'exemple</b> pour te montrer l'app.</p><button class="link" data-act="cleardemo">Commencer à zéro</button></div>`;
   else if (S.txs.length > 10 && (!S.lastBackup || (Date.now() - S.lastBackup) > 30 * 864e5)) h += `<div class="banner"><p>Pense à faire une <b>sauvegarde</b> : tes données ne sont que sur cet appareil.</p><button class="link" data-act="export">Sauvegarder</button></div>`;
@@ -433,7 +435,8 @@ function more() {
    <button class="row plain" data-act="restore"><div class="t1 grow" style="color:var(--acc)">Restaurer une sauvegarde</div></button>
    <button class="row plain" data-act="csvout"><div class="t1 grow" style="color:var(--acc)">Exporter les opérations (CSV, pour Excel)</div></button></div>
   <small class="note">Tes données restent uniquement sur cet iPhone. Elles ne sont envoyées nulle part. Exporte une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive).</small>
-  <h2>Zone sensible</h2><div class="card"><button class="row plain" data-act="wipe"><div class="t1 grow" style="color:var(--bad)">Effacer toutes les données</div></button></div>`;
+  <h2>Zone sensible</h2><div class="card"><button class="row plain" data-act="wipe"><div class="t1 grow" style="color:var(--bad)">Effacer toutes les données</div></button></div>
+  <p style="text-align:center;color:var(--ink3);font-size:13px;margin:28px 0 8px">Mes finances · version ${APP_VERSION} du ${APP_DATE}<br><button class="link" data-act="checkver" style="font-size:13px;min-height:36px">Rechercher une mise à jour</button></p>`;
 }
 
 /* ---------- Feuilles modales ---------- */
@@ -858,6 +861,8 @@ document.addEventListener('click', e => {
     case 'rules': rulesSheet(); break;
     case 'mmb': $('#fileMmb').click(); break;
     case 'undommb': undoMmb(); break;
+    case 'checkver': toast('Recherche…'); checkVersion(true); break;
+    case 'reload': location.replace('./index.html?v=' + encodeURIComponent(U.newVer || Date.now())); break;
     case 'rate': rateSheet(id); break;
     case 'fetchrates': toast('Mise à jour…'); fetchRates().then(ok => { render(); toast(ok ? 'Taux mis à jour' : 'Impossible de joindre le service de taux (hors ligne ?)'); }); break;
     case 'export': exportJSON(); break;
@@ -882,7 +887,16 @@ $('#fileJson').addEventListener('change', async e => { const f = e.target.files[
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); });
 
 if (!storageOk) S.demo = S.demo;
+const vnum = v => String(v).split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
+async function checkVersion(manual) {
+  try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) throw 0; const j = await r.json();
+    if (j.version && vnum(j.version) > vnum(APP_VERSION)) { U.newVer = j.version; render(); if (manual) toast('Nouvelle version ' + j.version + ' disponible'); }
+    else if (manual) toast('Tu as la dernière version (' + APP_VERSION + ')');
+  } catch (e) { if (manual) toast('Impossible de vérifier (hors ligne ?)'); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(false); });
 migrate(); freezeEur();
+setTimeout(() => checkVersion(false), 800);
 const nGen = runRecurring();
 if (usedCurs().length && S.rates.date !== today() && navigator.onLine !== false) fetchRates().then(ok => ok && render()); save(); render(); if (nGen) toast(`${nGen} opération${nGen > 1 ? 's' : ''} récurrente${nGen > 1 ? 's' : ''} ajoutée${nGen > 1 ? 's' : ''}`);
 }
