@@ -181,7 +181,7 @@ const parseNum = v => { let s = String(v ?? '').replace(/[\s  €$]|EUR/g, ''
   return parseFloat(s); };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9]+/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
 const textOn = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 170 ? '#1c1c1e' : '#fff'; };
-const initials = n => { const w = n.replace(/[&/]/g, ' ').split(/\s+/).filter(x => x.length > 1); return ((w[0] || n)[0] + (w[1] ? w[1][0] : (w[0] || n)[1] || '')).toUpperCase(); };
+const initials = n => { const w = n.replace(/[&/]/g, ' ').split(/\s+/).filter(x => [...x].length > 1 || /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(x)); const f = s => [...(s || '')]; const a = f(w[0] || n); if (/\p{Regional_Indicator}/u.test(a[0] || '')) return a.slice(0, 2).join(''); if (/\p{Extended_Pictographic}/u.test(a[0] || '')) return a[0]; return ((a[0] || '') + (w[1] ? f(w[1])[0] : a[1] || '')).toUpperCase(); };
 
 /* ---------- Données ---------- */
 const COLORS = ['#007aff','#34c759','#ff9500','#ff2d55','#5856d6','#af52de','#30b0c7','#ffcc00','#a2845e','#ff3b30','#00c7be','#32ade6','#8e8e93'];
@@ -301,12 +301,12 @@ function runRecurring() {
 
 /* ---------- Calculs ---------- */
 const inMonth = (m) => S.txs.filter(t => !t.hidden && t.date.startsWith(m));
-const sum = (arr, kind) => arr.reduce((s, t) => s + (t.kind === kind ? eurOf(t) : 0), 0);
+const sum = (arr, kind) => arr.reduce((s, t) => s + (t.kind === kind && !t.adj ? eurOf(t) : 0), 0);
 function balance(accId) { const a = S.accounts.find(x => x.id === accId); let b = a ? +a.initial || 0 : 0;
   for (const t of S.txs) { if (t.kind === 'income' && t.acc === accId) b += t.amount; if (t.kind === 'expense' && t.acc === accId) b -= t.amount; if (t.kind === 'transfer') { if (t.acc === accId) b -= t.amount; if (t.acc2 === accId) b += t.amount2 ?? t.amount; } }
   return b; }
-function byTop(arr, kind) { const m = new Map(); for (const t of arr) if (t.kind === kind) { const tp = topOf(t.cat); const k = tp ? tp.id : 'none'; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
-function bySub(arr, topId) { const m = new Map(); for (const t of arr) { const tp = topOf(t.cat); if ((tp ? tp.id : 'none') === topId) { const c = cat(t.cat); const k = c ? c.name : 'Non classé'; m.set(k, (m.get(k) || 0) + eurOf(t)); } } return [...m].sort((a, b) => b[1] - a[1]); }
+function byTop(arr, kind) { const m = new Map(); for (const t of arr) if (t.kind === kind && !t.adj) { const tp = topOf(t.cat); const k = tp ? tp.id : 'none'; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
+function bySub(arr, topId) { const m = new Map(); for (const t of arr) { if (t.adj) continue; const tp = topOf(t.cat); if ((tp ? tp.id : 'none') === topId) { const c = cat(t.cat); const k = c ? c.name : 'Non classé'; m.set(k, (m.get(k) || 0) + eurOf(t)); } } return [...m].sort((a, b) => b[1] - a[1]); }
 
 /* ---------- État de l'interface ---------- */
 const U = {tab:'home', month:today().slice(0, 7), brk:'expense', open:null, q:'', kind:'all', fcat:'', facc:'', setKind:'expense'};
@@ -315,6 +315,7 @@ const U = {tab:'home', month:today().slice(0, 7), brk:'expense', open:null, q:''
 function monthBar() { return `<div class="monthbar"><button class="ib" data-act="prev" aria-label="Mois précédent">‹</button><b>${monthLabel(U.month)}</b><button class="ib" data-act="next" aria-label="Mois suivant">›</button></div>`; }
 function txRow(t) {
   const c = cat(t.cat), isT = t.kind === 'transfer';
+  if (t.adj) { const ac = accCur(t.acc); return `<button class="row" data-act="edit" data-id="${esc(t.id)}"><span class="badge" style="background:var(--fill);color:var(--ink2)">±</span><div class="grow"><div class="t1">${esc(t.note || 'Correction de solde')}</div><div class="t2">Correction de solde${S.accounts.length > 1 ? ' · ' + esc(accName(t.acc)) : ''}</div></div><span class="num" style="color:var(--ink2)">${t.kind === 'income' ? '+' : '−'}${money(t.amount, ac)}</span></button>`; }
   const title = isT ? 'Virement' : (t.note || (c ? c.name : 'Non classé'));
   const sub = isT ? `${esc(accName(t.acc))} → ${esc(accName(t.acc2))}` : `<span class="path">${catPath(t.cat)}</span>${S.accounts.length > 1 ? ' · ' + esc(accName(t.acc)) : ''}`;
   const ac = accCur(t.acc), shown = t.fx || {amt:t.amount, cur:ac};
@@ -398,7 +399,7 @@ function list() {
   <div class="chips">${kinds.map(([k, l]) => `<button class="chip ${U.kind === k ? 'on' : ''}" data-act="kind" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="duo" style="margin-bottom:6px"><select id="fcat" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option>${catOpts}</select><select id="facc" aria-label="Filtrer par compte"><option value="">Tous les comptes</option>${S.accounts.map(a => `<option value="${esc(a.id)}" ${U.facc === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>
   <small class="note" style="margin:6px 4px">${tx.length} opération${tx.length > 1 ? 's' : ''} · <span class="pos">+${money(tIn)}</span> · −${money(tEx)}</small>
-  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · à venir' : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(txRow).join('')}</div>`; }).join('') : '<div class="card"><p class="empty">Aucune opération ne correspond.</p></div>'}`;
+  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · à venir' : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(txRow).join('')}</div>`; }).join('') : '<div class="card"><p class="empty">Aucune opération ne correspond.</p></div>'}`;
 }
 function budgets() {
   const tx = inMonth(U.month), spent = new Map(byTop(tx, 'expense'));
@@ -426,6 +427,7 @@ function more() {
   <small class="note">Les totaux, budgets et graphiques sont en euros. Chaque opération garde sa valeur en euros au taux du jour de sa saisie ; seuls les soldes des comptes en devise utilisent le dernier taux.</small>
   <h2>Relevé bancaire</h2><div class="card"><button class="row plain" data-act="import"><div class="grow"><div class="t1" style="color:var(--acc)">Importer un relevé (CSV)</div><div class="t2">Exporté depuis S-Net / l'app Spuerkess ou une autre banque</div></div><span class="chev">›</span></button>
    <button class="row plain" data-act="mmb"><div class="grow"><div class="t1" style="color:var(--acc)">Importer depuis l'ancienne app</div><div class="t2">Fichier .mmbackup de « Gestion des dépenses et budget »</div></div><span class="chev">›</span></button>
+   ${S.txs.some(t => t.imp && String(t.imp).startsWith('mmb')) ? '<button class="row plain" data-act="undommb"><div class="t1 grow" style="color:var(--bad)">Annuler l\'import de l\'ancienne app</div></button>' : ''}
    <button class="row plain" data-act="rules"><div class="grow"><div class="t1">Règles de classement automatique</div><div class="t2">${S.rules.length} règle${S.rules.length > 1 ? 's' : ''} apprise${S.rules.length > 1 ? 's' : ''}</div></div><span class="chev">›</span></button></div>
   <h2>Sauvegarde</h2><div class="card"><button class="row plain" data-act="export"><div class="grow"><div class="t1" style="color:var(--acc)">Exporter une sauvegarde</div><div class="t2">${S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleDateString('fr-FR') : 'Jamais sauvegardé'}</div></div></button>
    <button class="row plain" data-act="restore"><div class="t1 grow" style="color:var(--acc)">Restaurer une sauvegarde</div></button>
@@ -465,6 +467,7 @@ function drawForm() {
   `<div class="field"><label>Catégorie</label><div class="catgrid">${tops(F.kind).map(c => `<button data-act="fpick" data-id="${esc(c.id)}" class="${F.pick === c.id ? 'on' : ''}">${badge(c)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
   ${subs.length ? `<div class="field"><label>Sous-catégorie</label><div class="chips" style="flex-wrap:wrap">${subs.map(s => `<button class="chip ${F.cat === s.id ? 'on' : ''}" data-act="fsub" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div></div>` : ''}
   <div class="sel">${F.cat ? `<span class="path">${badge(topOf(F.cat), 1)} ${catPath(F.cat)}</span>` : '<span class="t2">Choisis une catégorie (la sous-catégorie est facultative)</span>'}</div>`}
+  ${F.adj && !F.cat ? '<small class="note" style="margin:8px 4px">Correction de solde : elle compte dans le solde du compte, pas dans les dépenses ni les revenus. Choisis une catégorie pour en faire une vraie opération.</small>' : ''}
   <div class="field"><label for="fnote">Libellé</label><input id="fnote" placeholder="ex. Cactus Bascharage" value="${esc(F.note)}" autocomplete="off"></div>
   <div class="duo" style="margin-top:12px"><div class="field" style="margin:0"><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(F.date)}"></div>${isT ? '' : `<div class="field" style="margin:0"><label for="facc1">Compte</label><select id="facc1">${accOpts(F.acc)}</select></div>`}</div>
   ${F.id ? '' : `<div class="field"><label for="ffreq">Se répète</label><select id="ffreq"><option value="">Non</option><option value="w" ${F.freq === 'w' ? 'selected' : ''}>Chaque semaine</option><option value="m" ${F.freq === 'm' ? 'selected' : ''}>Chaque mois</option><option value="y" ${F.freq === 'y' ? 'selected' : ''}>Chaque année</option></select></div>`}
@@ -488,9 +491,9 @@ function saveTx() {
   if (F.kind !== 'transfer' && F.cur !== ac) { const d = Math.abs(parseNum(F.deb)); amount = d > 0 ? d : conv(amt, F.cur, ac); if (amount == null) { toast(`Taux ${F.cur} inconnu : indique le montant débité`); return; } fx = {amt:r2(amt), cur:F.cur}; }
   if (F.kind === 'transfer' && accCur(F.acc2) !== ac) { const d = Math.abs(parseNum(F.amt2)); amount2 = d > 0 ? d : conv(amt, ac, accCur(F.acc2)); if (amount2 == null) { toast('Taux inconnu : indique le montant reçu'); return; } amount2 = r2(amount2); }
   const eur = toEur(amount, ac); if (eur == null) { toast(`Taux ${ac} inconnu : ajoute-le dans Réglages › Devises`); return; }
-  if (F.kind !== 'transfer' && !F.cat) { toast('Choisis une catégorie'); return; }
+  if (F.kind !== 'transfer' && !F.cat && !F.adj) { toast('Choisis une catégorie'); return; }
   if (F.kind === 'transfer' && F.acc === F.acc2) { toast('Choisis deux comptes différents'); return; }
-  const rec = {kind:F.kind, amount:r2(amount), amount2, fx, eur, cat:F.kind === 'transfer' ? null : F.cat, acc:F.acc, acc2:F.kind === 'transfer' ? F.acc2 : undefined, date:F.date, note:F.note.trim()};
+  const rec = {adj:F.adj && !F.cat && F.kind !== 'transfer' ? 1 : undefined, kind:F.kind, amount:r2(amount), amount2, fx, eur, cat:F.kind === 'transfer' ? null : F.cat, acc:F.acc, acc2:F.kind === 'transfer' ? F.acc2 : undefined, date:F.date, note:F.note.trim()};
   if (F.id) { const t = S.txs.find(x => x.id === F.id); if (t.eur != null && t.acc === rec.acc && Math.abs(t.amount - rec.amount) < .005) rec.eur = t.eur; Object.assign(t, rec); }
   else if (F.freq) { const d = pdate(F.date); S.recs.push({id:uid(), ...rec, date:undefined, freq:F.freq, day:d.getDate(), next:F.date}); runRecurring(); }
   else S.txs.push({id:uid(), ...rec});
@@ -507,9 +510,17 @@ function accForm(id) {
   <div class="field"><label for="ainit">Solde de départ</label><input id="ainit" inputmode="decimal" value="${esc(String(a.initial || 0).replace('.', ','))}"></div>
   <small class="note" style="margin:8px 4px">Le solde affiché = solde de départ + revenus − dépenses ± virements.</small>
   <div style="margin-top:18px"><button class="btn" id="asave">Enregistrer</button></div>
-  ${id ? `<div style="margin-top:8px"><button class="btn danger" id="adel" ${used ? 'disabled' : ''}>Supprimer le compte</button>${used ? '<small class="note" style="text-align:center">Impossible : des opérations utilisent ce compte.</small>' : ''}</div>` : ''}`);
+  ${id && used ? (() => { const others = S.accounts.filter(x => x.id !== id && x.cur === a.cur); return `<h2>Fusionner</h2><div class="card pad"><p class="t2" style="white-space:normal;margin:0 0 10px">Déplace toutes les opérations de « ${esc(a.name)} » et son solde de départ vers un autre compte en ${esc(a.cur)}, puis supprime « ${esc(a.name)} ».</p>${others.length ? `<select id="amerge"><option value="">Choisir le compte qui reste…</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(money(balance(x.id), x.cur))})</option>`).join('')}</select><button class="btn ghost" id="amergego" style="margin-top:10px">Fusionner</button>` : `<p class="t2" style="margin:0">Aucun autre compte en ${esc(a.cur)}.</p>`}</div>`; })() : ''}
+  ${id ? `<div style="margin-top:12px"><button class="btn danger" id="adel">${used ? `Supprimer le compte et ses ${S.txs.filter(t => t.acc === id || t.acc2 === id).length} opérations` : 'Supprimer le compte'}</button></div>` : ''}`);
   $('#asave').onclick = () => { const n = $('#aname').value.trim(); if (!n) { toast('Donne un nom'); return; } const init = parseNum($('#ainit').value) || 0, cur = $('#acur').value; if (id) Object.assign(a, {name:n, initial:init, cur}); else S.accounts.push({id:uid(), name:n, initial:init, cur}); if (cur !== 'EUR' && !rate(cur)) fetchRates().then(ok => { render(); if (!ok) toast(`Pense à saisir le taux ${cur} dans Réglages`); }); save(); closeSheet(); render(); };
-  if (id && !used) $('#adel').onclick = () => { S.accounts = S.accounts.filter(x => x.id !== id); save(); closeSheet(); render(); };
+  if (id) $('#adel').onclick = () => { const go = () => { S.txs = S.txs.filter(t => t.acc !== id && t.acc2 !== id); S.recs = S.recs.filter(r => r.acc !== id && r.acc2 !== id); S.accounts = S.accounts.filter(x => x.id !== id); if (!S.accounts.length) S.accounts.push({id:uid(), name:'Compte courant', initial:0, cur:'EUR'}); if (S.lastAcc === id) S.lastAcc = null; save(); closeSheet(); render(); toast('Compte supprimé'); };
+    if (used) ask(`Supprimer « ${a.name} » et toutes ses opérations ? Les virements avec d'autres comptes seront aussi supprimés. Pour garder les opérations, utilise plutôt « Fusionner ».`, 'Supprimer', go); else go(); };
+  const mg = $('#amergego'); if (mg) mg.onclick = () => { const to = $('#amerge').value; if (!to) { toast('Choisis le compte qui reste'); return; } const b = S.accounts.find(x => x.id === to);
+    ask(`Fusionner « ${a.name} » dans « ${b.name} » ? Toutes les opérations passent dans « ${b.name} » et « ${a.name} » est supprimé.`, 'Fusionner', () => {
+      for (const t of S.txs) { if (t.acc === id) t.acc = to; if (t.acc2 === id) t.acc2 = to; }
+      S.txs = S.txs.filter(t => !(t.kind === 'transfer' && t.acc === t.acc2));
+      for (const r of S.recs) { if (r.acc === id) r.acc = to; if (r.acc2 === id) r.acc2 = to; }
+      b.initial = r2((+b.initial || 0) + (+a.initial || 0)); S.accounts = S.accounts.filter(x => x.id !== id); if (S.lastAcc === id) S.lastAcc = to; save(); render(); toast('Comptes fusionnés'); }); };
 }
 
 /* Catégories */
@@ -650,6 +661,8 @@ async function readFileText(f) { const buf = await f.arrayBuffer(); let t = new 
 /* ---------- Import depuis l'ancienne app « Gestion des dépenses et budget » (.mmbackup) ---------- */
 const MMB_LABEL = {DefaultHome:'Maison', DefaultProducts:'Produits', DefaultCafe:'Café', DefaultHealth:'Santé', DefaultTransport:'Transport', DefaultLeisure:'Loisirs', DefaultSport:'Sport', DefaultFamily:'Famille', DefaultEducation:'Éducation', DefaultPresents:'Cadeaux', other_expense:'Autre', DefaultSalary:'Salaire', DefaultPresent:'Cadeau', DefaultPercents:'Intérêts', other_income:'Autre'};
 const MMB_MAP = {DefaultHome:'Logement', DefaultProducts:'Alimentation||Courses', DefaultCafe:'Alimentation||Restaurant', DefaultHealth:'Santé', DefaultTransport:'Transport', DefaultLeisure:'Loisirs', DefaultSport:'Loisirs||Sport', DefaultFamily:'Famille', DefaultEducation:'Famille||École', DefaultPresents:'Shopping||Cadeaux', other_expense:'Divers||Autres', DefaultSalary:'Salaire||Salaire net', DefaultPresent:'Divers||Cadeaux reçus', DefaultPercents:'Placements||Intérêts', other_income:'Divers||Autres'};
+// Comparaison de noms qui garde les emojis et les chiffres (🇯🇵 ≠ 🇵🇹)
+const key = s => String(s || '').normalize('NFC').trim().toLowerCase();
 let sqlP = null, MI = null;
 function loadSql() { return sqlP || (sqlP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'sql-wasm.js'; s.onload = () => initSqlJs({locateFile:f => f}).then(ok, ko); s.onerror = () => ko(new Error('sql.js')); document.head.appendChild(s); }).catch(e => { sqlP = null; throw e; })); }
 async function unzipEntry(buf, name) {
@@ -680,82 +693,127 @@ async function startMmb(file) {
   const q = sql => { const r = db.exec(sql)[0]; return r ? r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))) : []; };
   const tables = new Set(q("select name from sqlite_master where type='table'").map(r => r.name));
   if (!tables.has('transaction') || !tables.has('category')) { db.close(); throw new Error('Cette sauvegarde ne vient pas de l\'app attendue'); }
-  const setting = k => (q(`select value from syncable_settings where uid='${k}'`)[0] || {}).value;
-  const defCur = (tables.has('syncable_settings') && setting('defaultCurrencyCode')) || 'EUR';
+  const defCur = (tables.has('syncable_settings') && (q("select value from syncable_settings where uid='defaultCurrencyCode'")[0] || {}).value) || 'EUR';
+  // taux de l'ancienne app (EUR → devise), pour convertir les anciennes opérations qui n'ont que le montant en euros
+  const oldRates = {}; for (const r of tables.has('rates') ? q('select * from rates') : []) if (r.fromCurrencyCode === defCur && +r.value > 0) oldRates[r.toCurrencyCode] = +r.value;
+  const cvt = (v, from, to) => { if (v == null) return null; if (from === to) return v; const rf = from === defCur ? 1 : oldRates[from] || (from === 'EUR' ? 1 / (rate(defCur) || NaN) : null), rt = to === defCur ? 1 : oldRates[to]; if (rf && rt) return r2(v / rf * rt); const c = conv(v, from, to); return c; };
   const links = {}; for (const l of tables.has('sync_link') ? q('select * from sync_link where isRemoved = 0') : []) { const o = links[l.entityUid] = links[l.entityUid] || []; o.push(l); }
-  const accs = q('select * from account where isRemoved = 0 order by position').map(a => ({uid:a.uid, name:a.title || (a.uid === 'main' ? 'Compte principal' : 'Compte'), cur:a.currencyCode || defCur, created:a.created}));
-  const cats = Object.fromEntries(q('select * from category').map(c => [c.uid, {uid:c.uid, name:c.title || MMB_LABEL[c.uid] || 'Catégorie', kind:c.type === 'Income' ? 'income' : 'expense', color:argbHex(c.color), removed:!!c.isRemoved, n:0}]));
-  const tags = Object.fromEntries((tables.has('tag') ? q('select uid, name from tag') : []).map(t => [t.uid, t.name]));
   const linkOf = (uid, type) => (links[uid] || []).filter(l => l.otherType === type).map(l => l.otherUid);
-  const txs = [], inits = [];
+  const allAccs = q('select * from account order by position').map(a => ({uid:a.uid, name:a.title || (a.uid === 'main' ? 'Compte principal' : 'Compte'), cur:a.currencyCode || defCur, created:a.created, removed:!!a.isRemoved, archived:!!a.isArchived}));
+  const oldBal = {}; for (const b of tables.has('account_balance') ? q('select * from account_balance') : []) { const a = allAccs.find(x => x.uid === b.uid); if (a) oldBal[b.uid] = mAmt(b.value, a.cur); }
+  const cats = Object.fromEntries(q('select * from category').map(c => [c.uid, {uid:c.uid, name:c.title || MMB_LABEL[c.uid] || 'Catégorie', kind:c.type === 'Income' ? 'income' : 'expense', color:argbHex(c.color), n:0}]));
+  const tags = Object.fromEntries((tables.has('tag') ? q('select uid, name from tag') : []).map(t => [t.uid, String(t.name || '').trim()]));
+  const txs = [], inits = []; let noAmt = 0;
   for (const t of q('select * from "transaction" where isRemoved = 0 order by date')) {
-    const kind = t.type === 'Income' ? 'income' : 'expense', cat = linkOf(t.uid, 'Category')[0] || null, acc = linkOf(t.uid, 'Account')[0] || (accs[0] || {}).uid;
-    const ac = t.accountCurrencyCode || (accs.find(a => a.uid === acc) || {}).cur || defCur, amount = mAmt(t.amountInAccountCurrency, ac);
-    const x = {uid:t.uid, kind, date:String(t.date).slice(0, 10), amount, accCur:ac, acc, cat, tags:linkOf(t.uid, 'Tag').map(id => tags[id]).filter(Boolean), note:(t.comment || '').trim(),
-      fx:t.realCurrencyCode && t.realCurrencyCode !== ac && t.amountInRealCurrency != null ? {amt:mAmt(t.amountInRealCurrency, t.realCurrencyCode), cur:t.realCurrencyCode} : undefined,
-      eur:defCur === 'EUR' && t.amountInDefaultCurrency != null ? mAmt(t.amountInDefaultCurrency, 'EUR') : undefined};
-    const a = accs.find(y => y.uid === acc);
-    // Le solde saisi à l'installation est enregistré comme un revenu sans catégorie ni libellé, créé en même temps que le compte
-    if (kind === 'income' && !cat && !x.note && a && Math.abs(new Date(t.created) - new Date(a.created)) < 5 * 60e3) { inits.push(x); continue; }
-    if (cat && cats[cat]) cats[cat].n++;
+    const kind = t.type === 'Income' ? 'income' : 'expense', catU = linkOf(t.uid, 'Category')[0] || null, acc = linkOf(t.uid, 'Account')[0] || (allAccs.find(a => !a.removed) || {}).uid;
+    const ac = t.accountCurrencyCode || (allAccs.find(a => a.uid === acc) || {}).cur || defCur;
+    // Les anciennes opérations n'ont pas toujours le montant « dans la devise du compte » : on le retrouve autrement
+    let amount = t.amountInAccountCurrency != null ? mAmt(t.amountInAccountCurrency, ac)
+      : t.realCurrencyCode === ac && t.amountInRealCurrency != null ? mAmt(t.amountInRealCurrency, ac)
+      : ac === defCur && t.amountInDefaultCurrency != null ? mAmt(t.amountInDefaultCurrency, ac)
+      : cvt(mAmt(t.amountInDefaultCurrency, defCur), defCur, ac);
+    if (amount == null) { noAmt++; continue; }
+    const x = {uid:t.uid, kind, date:String(t.date).slice(0, 10), amount:Math.abs(amount), accCur:ac, acc, cat:catU && cats[catU] ? catU : null, tags:linkOf(t.uid, 'Tag').map(id => tags[id]).filter(Boolean), note:(t.comment || '').trim(),
+      fx:t.realCurrencyCode && t.realCurrencyCode !== ac && t.amountInRealCurrency != null ? {amt:Math.abs(mAmt(t.amountInRealCurrency, t.realCurrencyCode)), cur:t.realCurrencyCode} : undefined,
+      eur:defCur === 'EUR' && t.amountInDefaultCurrency != null ? Math.abs(mAmt(t.amountInDefaultCurrency, 'EUR')) : undefined};
+    const a = allAccs.find(y => y.uid === acc);
+    // Le solde saisi à la création d'un compte est un revenu sans catégorie ni libellé, créé en même temps que le compte
+    if (kind === 'income' && !x.cat && !x.note && a && Math.abs(new Date(t.created) - new Date(a.created)) < 5 * 60e3) { inits.push(x); continue; }
+    if (!x.cat) x.adj = true; else cats[x.cat].n++;
     txs.push(x);
   }
   const trs = []; let unsure = 0;
   for (const t of tables.has('transfer') ? q('select * from transfer where isRemoved = 0') : []) {
-    const ls = links[t.uid] || []; let from = ls.find(l => /from|source/i.test(l.otherType)), to = ls.find(l => /to|dest|target/i.test(l.otherType) && l !== from);
-    if (!from || !to) { const ac = ls.filter(l => /account/i.test(l.otherType)).map(l => l.otherUid); const byCur = c => ac.find(u => (accs.find(a => a.uid === u) || {}).cur === c);
-      let f = byCur(t.fromCurrencyCode), d = ac.find(u => u !== f && (accs.find(a => a.uid === u) || {}).cur === t.toCurrencyCode);
+    const ls = links[t.uid] || []; let from = ls.find(l => /from|source/i.test(l.otherType)), to = ls.find(l => /(^|[^a-z])to|dest|target/i.test(l.otherType) && l !== from);
+    if (!from || !to) { const ac = ls.filter(l => /account/i.test(l.otherType)).map(l => l.otherUid); const curOf = u => (allAccs.find(a => a.uid === u) || {}).cur;
+      let f = ac.find(u => curOf(u) === t.fromCurrencyCode), d = ac.find(u => u !== f && curOf(u) === t.toCurrencyCode);
       if (!f || !d || t.fromCurrencyCode === t.toCurrencyCode) { f = ac[0]; d = ac[1]; unsure++; } from = {otherUid:f}; to = {otherUid:d}; }
-    trs.push({uid:t.uid, date:String(t.date).slice(0, 10), from:from.otherUid, to:to.otherUid, amount:mAmt(t.fromAmount, t.fromCurrencyCode), amount2:mAmt(t.toAmount, t.toCurrencyCode), fromCur:t.fromCurrencyCode, toCur:t.toCurrencyCode, note:(t.comment || '').trim()});
+    if (from.otherUid && to.otherUid) trs.push({uid:t.uid, date:String(t.date).slice(0, 10), from:from.otherUid, to:to.otherUid, amount:mAmt(t.fromAmount, t.fromCurrencyCode), amount2:mAmt(t.toAmount, t.toCurrencyCode), fromCur:t.fromCurrencyCode, toCur:t.toCurrencyCode, note:(t.comment || '').trim()});
   }
   db.close();
+  // comptes à reprendre : actifs, ou supprimés mais encore utilisés par des opérations
+  const usedAcc = new Set([...txs, ...inits].map(x => x.acc).concat(trs.flatMap(t => [t.from, t.to])));
+  const accs = allAccs.filter(a => !a.removed || usedAcc.has(a.uid));
   const used = Object.values(cats).filter(c => c.n > 0);
   const already = new Set(S.txs.filter(t => t.imp && String(t.imp).startsWith('mmb:')).map(t => t.imp));
-  const accMap = {}; for (const a of accs) { const same = S.accounts.find(x => norm(x.name) === norm(a.name) && x.cur === a.cur) || (accs.length === 1 && !S.demo && S.accounts.find(x => x.cur === a.cur)); accMap[a.uid] = same ? same.id : 'new'; }
-  const map = {}; for (const c of used) map[c.uid] = MMB_MAP[c.uid] || (tops(c.kind).find(t => norm(t.name) === norm(c.name)) || {}).name || '';
-  MI = {accs, cats, used, txs, trs, inits, unsure, already, accMap, map, tagsAsSub:true, initAsBal:true};
+  const accMap = {}; for (const a of accs) { const same = S.accounts.find(x => key(x.name) === key(a.name) && x.cur === a.cur); accMap[a.uid] = same ? same.id : 'new'; }
+  const map = {}; for (const c of used) map[c.uid] = MMB_MAP[c.uid] || (tops(c.kind).find(t => key(t.name) === key(c.name)) || {}).name || '';
+  MI = {accs, cats, used, txs, trs, inits, unsure, noAmt, already, accMap, map, oldBal, tagsAsSub:true, initAsBal:true, adjAsCorr:true};
   drawMmb();
 }
 function catPathOpts(kind, sel) { return tops(kind).map(t => `<optgroup label="${esc(t.name)}"><option value="${esc(t.name)}" ${sel === t.name ? 'selected' : ''}>${esc(t.name)}</option>${subsOf(t.id).map(s => { const v = t.name + '||' + s.name; return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(t.name)} › ${esc(s.name)}</option>`; }).join('')}</optgroup>`).join(''); }
+const chk = (id, on, html) => `<label class="card pad" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>${html}</span></label>`;
 function drawMmb() {
   const M = MI, all = M.txs.length + M.trs.length, dates = M.txs.map(t => t.date).concat(M.trs.map(t => t.date)).sort(), news = M.txs.filter(t => !M.already.has('mmb:' + t.uid)).length + M.trs.filter(t => !M.already.has('mmb:' + t.uid)).length;
-  const tagNames = [...new Set(M.txs.flatMap(t => t.tags))];
+  const tagNames = [...new Set(M.txs.flatMap(t => t.tags))], nAdj = M.txs.filter(t => t.adj).length;
   openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>Ancienne app</b><span style="width:60px"></span></div>
-  <div class="card pad" style="font-size:15px"><b>${all} opération${all > 1 ? 's' : ''}</b>${dates.length ? ` du ${esc(shortDate(dates[0]))} ${esc(dates[0].slice(0, 4))} au ${esc(shortDate(dates.at(-1)))} ${esc(dates.at(-1).slice(0, 4))}` : ''}<div class="t2" style="white-space:normal">${M.txs.filter(t => t.kind === 'expense').length} dépenses · ${M.txs.filter(t => t.kind === 'income').length} revenus · ${M.trs.length} virements${news < all ? ` · <b>${all - news} déjà importée${all - news > 1 ? 's' : ''}</b> (ignorée${all - news > 1 ? 's' : ''})` : ''}</div></div>
+  <div class="card pad" style="font-size:15px"><b>${all} opération${all > 1 ? 's' : ''}</b>${dates.length ? ` du ${esc(shortDate(dates[0]))} ${esc(dates[0].slice(0, 4))} au ${esc(shortDate(dates.at(-1)))} ${esc(dates.at(-1).slice(0, 4))}` : ''}<div class="t2" style="white-space:normal">${M.txs.filter(t => t.kind === 'expense' && !t.adj).length} dépenses · ${M.txs.filter(t => t.kind === 'income' && !t.adj).length} revenus · ${M.trs.length} virements · ${nAdj} sans catégorie${news < all ? ` · <b>${all - news} déjà importée${all - news > 1 ? 's' : ''}</b> (ignorée${all - news > 1 ? 's' : ''})` : ''}${M.noAmt ? ` · <span style="color:var(--bad)">${M.noAmt} sans montant lisible (ignorées)</span>` : ''}</div></div>
   ${S.demo ? '<div class="banner" style="margin-top:12px"><p>Les <b>données d\'exemple</b> seront effacées avant l\'import.</p></div>' : ''}
-  <h2>Comptes</h2><div class="card">${M.accs.map(a => { const ini = M.inits.filter(x => x.acc === a.uid).reduce((s, x) => s + x.amount, 0); return `<div class="pad" style="border-bottom:.5px solid var(--sep)"><div class="t1">${esc(a.name)} <span class="t2">(${esc(a.cur)})</span></div><select data-macc="${esc(a.uid)}" style="margin-top:8px">${S.demo ? '' : S.accounts.filter(x => x.cur === a.cur).map(x => `<option value="${esc(x.id)}" ${M.accMap[a.uid] === x.id ? 'selected' : ''}>→ ${esc(x.name)}</option>`).join('')}<option value="new" ${M.accMap[a.uid] === 'new' ? 'selected' : ''}>Créer le compte « ${esc(a.name)} »</option></select>${ini ? `<label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px"><input type="checkbox" id="minit" ${M.initAsBal ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>Utiliser <b>${money(ini, a.cur)}</b> comme <b>solde de départ</b> (saisi à l'installation de l'ancienne app), et non comme un revenu</span></label>` : ''}</div>`; }).join('')}</div>
+  <h2>Comptes</h2><div class="card">${M.accs.map(a => { const ini = M.inits.filter(x => x.acc === a.uid).reduce((s, x) => s + x.amount, 0); return `<div class="pad" style="border-bottom:.5px solid var(--sep)"><div class="t1">${esc(a.name)} <span class="t2">(${esc(a.cur)}${a.archived || a.removed ? ' · archivé' : ''}${M.oldBal[a.uid] != null ? ' · solde ' + esc(money(M.oldBal[a.uid], a.cur)) : ''})</span></div><select data-macc="${esc(a.uid)}" style="margin-top:8px">${S.demo ? '' : S.accounts.filter(x => x.cur === a.cur).map(x => `<option value="${esc(x.id)}" ${M.accMap[a.uid] === x.id ? 'selected' : ''}>→ ${esc(x.name)}</option>`).join('')}<option value="new" ${M.accMap[a.uid] === 'new' ? 'selected' : ''}>Créer le compte « ${esc(a.name)} »</option></select>${ini ? `<div class="t2" style="margin-top:6px;white-space:normal">Solde saisi à la création : ${esc(money(ini, a.cur))}</div>` : ''}</div>`; }).join('')}</div>
+  ${M.inits.length ? chk('minit', M.initAsBal, 'Utiliser les montants saisis à la création des comptes comme <b>solde de départ</b>, et non comme des revenus') : ''}
+  ${nAdj ? chk('madj', M.adjAsCorr, `Les <b>${nAdj} opérations sans catégorie</b> (corrections de solde, virements…) deviennent des <b>corrections de solde</b> : elles comptent dans le solde du compte, mais pas dans les dépenses ni les revenus`) : ''}
   <h2>Catégories (ancienne → nouvelle)</h2><div class="card">${M.used.length ? M.used.map(c => `<div class="pad" style="border-bottom:.5px solid var(--sep)"><div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(c.color)}"></span><span class="t1 grow">${esc(c.name)}</span><span class="t2">${c.n} op.</span></div><select data-mcat="${esc(c.uid)}" style="margin-top:8px"><option value="">Créer la catégorie « ${esc(c.name)} »</option>${catPathOpts(c.kind, M.map[c.uid])}</select></div>`).join('') : '<p class="empty">Aucune catégorie utilisée.</p>'}</div>
-  ${tagNames.length ? `<label class="card pad" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px"><input type="checkbox" id="mtags" ${M.tagsAsSub ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>Transformer les <b>étiquettes</b> (${tagNames.slice(0, 6).map(esc).join(', ')}${tagNames.length > 6 ? '…' : ''}) en <b>sous-catégories</b>. Sinon, elles sont ajoutées au libellé.</span></label>` : ''}
+  ${tagNames.length ? chk('mtags', M.tagsAsSub, `Transformer les <b>${tagNames.length} étiquettes</b> (${tagNames.slice(0, 8).map(esc).join(', ')}${tagNames.length > 8 ? '…' : ''}) en <b>sous-catégories</b>. Sinon, elles sont ajoutées au libellé.`) : ''}
   ${M.unsure ? `<small class="note" style="margin:10px 4px">⚠️ Pour ${M.unsure} virement(s), le sens (compte de départ / d'arrivée) a été deviné : vérifie-les après l'import.</small>` : ''}
   <div style="margin-top:16px"><button class="btn" id="mgo" ${news ? '' : 'disabled'}>${news ? `Importer ${news} opération${news > 1 ? 's' : ''}` : 'Tout est déjà importé'}</button></div>
-  <small class="note" style="margin:8px 4px">La conversion se fait sur ce téléphone : la sauvegarde n'est envoyée nulle part.</small>`);
+  <small class="note" style="margin:8px 4px">La conversion se fait sur ce téléphone : la sauvegarde n'est envoyée nulle part. À la fin, l'app compare les soldes avec ceux de l'ancienne app.</small>`);
   sheet.querySelectorAll('[data-macc]').forEach(s => s.onchange = () => { M.accMap[s.dataset.macc] = s.value; });
   sheet.querySelectorAll('[data-mcat]').forEach(s => s.onchange = () => { M.map[s.dataset.mcat] = s.value; });
-  const ti = $('#mtags'); if (ti) ti.onchange = () => M.tagsAsSub = ti.checked;
-  const ii = $('#minit'); if (ii) ii.onchange = () => M.initAsBal = ii.checked;
+  for (const [id, k] of [['mtags', 'tagsAsSub'], ['minit', 'initAsBal'], ['madj', 'adjAsCorr']]) { const el = document.getElementById(id); if (el) el.onchange = () => M[k] = el.checked; }
   $('#mgo').onclick = runMmb;
 }
 function runMmb() {
   const M = MI;
-  if (S.demo) { S = freshState(false); migrate(); S.accounts = []; for (const k in M.accMap) M.accMap[k] = 'new'; }
-  const accId = {}; for (const a of M.accs) { let id = M.accMap[a.uid]; if (!id || id === 'new' || !S.accounts.some(x => x.id === id)) { id = uid(); S.accounts.push({id, name:a.name, initial:0, cur:a.cur}); } accId[a.uid] = id; }
+  if (S.demo) { S = freshState(false); migrate(); for (const k in M.accMap) M.accMap[k] = 'new'; }
+  const wasEmpty = !S.txs.some(t => !t.hidden);
+  const accId = {}; for (const a of M.accs) { let id = M.accMap[a.uid]; if (!id || id === 'new' || !S.accounts.some(x => x.id === id)) { id = uid(); S.accounts.push({id, name:a.name, initial:0, cur:a.cur, imp:1}); } accId[a.uid] = id; }
   const findPath = (kind, path) => { const [tn, sn] = path.split('||'); const t = tops(kind).find(x => x.name === tn); if (!t) return null; return sn ? (subsOf(t.id).find(x => x.name === sn) || t).id : t.id; };
-  const catId = {}; for (const c of M.used) { let id = M.map[c.uid] ? findPath(c.kind, M.map[c.uid]) : null; if (!id) { id = uid(); S.cats.push({id, name:c.name, kind:c.kind, color:c.color, parent:null, abbr:initials(c.name)}); } catId[c.uid] = id; }
-  const subFor = (base, tag) => { const top = topOf(base); let s = subsOf(top.id).find(x => norm(x.name) === norm(tag)); if (!s) { s = {id:uid(), name:tag, kind:top.kind, color:top.color, parent:top.id}; S.cats.push(s); } return s.id; };
+  const catId = {}; for (const c of M.used) { let id = M.map[c.uid] ? findPath(c.kind, M.map[c.uid]) : null; if (!id) { id = (tops(c.kind).find(t => key(t.name) === key(c.name)) || {}).id; } if (!id) { id = uid(); S.cats.push({id, name:c.name, kind:c.kind, color:c.color, parent:null, abbr:initials(c.name), imp:1}); } catId[c.uid] = id; }
+  const subFor = (base, tag) => { const top = topOf(base); let s = subsOf(top.id).find(x => key(x.name) === key(tag)); if (!s) { s = {id:uid(), name:tag, kind:top.kind, color:top.color, parent:top.id, imp:1}; S.cats.push(s); } return s.id; };
   let n = 0;
   const taken = new Set(S.txs.filter(t => t.imp).map(t => t.imp));
   for (const x of M.txs) { if (taken.has('mmb:' + x.uid)) continue;
-    let c = x.cat && catId[x.cat] ? catId[x.cat] : fallbackCat(x.kind), note = x.note, tg = x.tags.slice();
-    if (M.tagsAsSub && tg.length) c = subFor(c, tg.shift());
-    if (tg.length) note = (note ? note + ' ' : '') + tg.map(t => '#' + t).join(' ');
     const acc = accId[x.acc] || S.accounts[0].id, ac = accCur(acc), amount = ac === x.accCur ? x.amount : (conv(x.amount, x.accCur, ac) ?? x.amount);
-    S.txs.push({id:uid(), date:x.date, kind:x.kind, amount, fx:x.fx, eur:x.eur ?? toEur(amount, ac) ?? undefined, cat:c, acc, note, imp:'mmb:' + x.uid}); n++; }
+    let c = null, note = x.note, tg = x.tags.slice(), adj;
+    if (x.adj && M.adjAsCorr) { adj = 1; if (!note) note = x.kind === 'income' ? 'Correction de solde (+)' : 'Correction de solde (−)'; }
+    else { c = x.cat && catId[x.cat] ? catId[x.cat] : fallbackCat(x.kind); if (M.tagsAsSub && tg.length) c = subFor(c, tg.shift()); }
+    if (tg.length) note = (note ? note + ' ' : '') + tg.map(t => '#' + t).join(' ');
+    S.txs.push({id:uid(), date:x.date, kind:x.kind, amount, fx:x.fx, eur:x.eur ?? toEur(amount, ac) ?? undefined, cat:c, acc, note, adj, imp:'mmb:' + x.uid}); n++; }
   for (const t of M.trs) { if (taken.has('mmb:' + t.uid) || !accId[t.from] || !accId[t.to]) continue;
     S.txs.push({id:uid(), date:t.date, kind:'transfer', amount:t.amount, amount2:t.fromCur !== t.toCur ? t.amount2 : undefined, eur:toEur(t.amount, t.fromCur) ?? undefined, cat:null, acc:accId[t.from], acc2:accId[t.to], note:t.note, imp:'mmb:' + t.uid}); n++; }
   for (const x of M.inits) { if (taken.has('mmb:' + x.uid)) continue; const acc = accId[x.acc]; if (!acc) continue;
-    if (M.initAsBal) { const a = S.accounts.find(y => y.id === acc); a.initial = r2((+a.initial || 0) + x.amount); S.txs.push({id:uid(), date:x.date, kind:'income', amount:0, eur:0, cat:fallbackCat('income'), acc, note:'Solde de départ importé', imp:'mmb:' + x.uid, hidden:1}); }
+    if (M.initAsBal) { const a = S.accounts.find(y => y.id === acc); a.initial = r2((+a.initial || 0) + x.amount); S.txs.push({id:uid(), date:x.date, kind:'income', amount:0, eur:0, cat:null, acc, note:'Solde de départ importé', imp:'mmb:' + x.uid, hidden:1, ini:x.amount}); }
     else { S.txs.push({id:uid(), date:x.date, kind:'income', amount:x.amount, eur:x.eur ?? toEur(x.amount, accCur(acc)) ?? undefined, cat:fallbackCat('income'), acc, note:'Solde initial (ancienne app)', imp:'mmb:' + x.uid}); n++; } }
-  freezeEur(); save(); closeSheet(); MI = null; U.tab = 'list'; const last = S.txs.filter(t => t.imp && !t.hidden).map(t => t.date).sort().at(-1); if (last) U.month = last.slice(0, 7); render(); toast(`${n} opération${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''}`);
+  // Si l'app était vide, on retire les comptes par défaut restés sans opération
+  if (wasEmpty) { const keep = new Set(Object.values(accId)); S.accounts = S.accounts.filter(a => keep.has(a.id) || S.txs.some(t => t.acc === a.id || t.acc2 === a.id) || +a.initial); }
+  freezeEur(); save(); closeSheet(); U.tab = 'list'; const last = S.txs.filter(t => t.imp && !t.hidden).map(t => t.date).sort().at(-1); if (last) U.month = last.slice(0, 7); render(); toast(`${n} opération${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''}`);
+  // Vérification : soldes de l'ancienne app comparés aux nouveaux
+  const rows = M.accs.filter(a => M.oldBal[a.uid] != null && accId[a.uid]).map(a => ({a, id:accId[a.uid], old:M.oldBal[a.uid], now:r2(balance(accId[a.uid]))}));
+  MI = null; if (rows.length) balanceReport(rows);
+}
+function balanceReport(rows) {
+  const bad = rows.filter(r => Math.abs(r.old - r.now) >= .01);
+  openSheet(`<div class="sheethead"><span style="width:60px"></span><b>Vérification des soldes</b><button class="link" data-act="close">OK</button></div>
+  <p class="t2" style="white-space:normal;margin:6px 4px 12px">${bad.length ? `${bad.length} compte${bad.length > 1 ? 's ont' : ' a'} un solde différent de l'ancienne app.` : 'Tous les soldes correspondent à l\'ancienne app ✓'}</p>
+  <div class="card">${rows.map(r => { const ok = Math.abs(r.old - r.now) < .01; return `<div class="row plain"><div class="grow"><div class="t1">${esc(accName(r.id))}</div><div class="t2">Ancienne app ${esc(money(r.old, accCur(r.id)))}</div></div><span class="num">${esc(money(r.now, accCur(r.id)))}<div class="status" style="color:${ok ? 'var(--inc)' : 'var(--bad)'}">${ok ? '✓ identique' : '✗ écart ' + esc(money(r.old - r.now, accCur(r.id)))}</div></span></div>`; }).join('')}</div>
+  ${bad.length ? `<small class="note" style="margin:10px 4px">L'écart peut venir d'opérations que l'ancienne app comptait différemment. Tu peux ajouter une correction de solde par compte (elle ne compte ni dans les dépenses ni dans les revenus).</small><div style="margin-top:14px"><button class="btn" id="bfix">Aligner les soldes (${bad.length} correction${bad.length > 1 ? 's' : ''})</button></div>` : ''}`);
+  const b = $('#bfix'); if (b) b.onclick = () => { for (const r of bad) { const d = r2(r.old - r.now); S.txs.push({id:uid(), date:today(), kind:d > 0 ? 'income' : 'expense', amount:Math.abs(d), eur:toEur(Math.abs(d), accCur(r.id)) ?? undefined, cat:null, acc:r.id, note:'Alignement sur l\'ancienne app', adj:1, imp:'mmbfix:' + r.id + ':' + Date.now()}); } save(); closeSheet(); render(); toast('Soldes alignés'); };
+}
+function undoMmb() {
+  const n = S.txs.filter(t => t.imp && String(t.imp).startsWith('mmb')).length;
+  ask(`Annuler l'import de l'ancienne app ? ${n} opérations importées seront supprimées, ainsi que les comptes qui n'auront plus aucune opération et les catégories créées par l'import restées vides. Tes autres opérations sont conservées.`, 'Annuler l\'import', () => {
+    for (const t of S.txs) if (t.hidden && t.ini && String(t.imp).startsWith('mmb')) { const a = S.accounts.find(x => x.id === t.acc); if (a) a.initial = r2((+a.initial || 0) - t.ini); }
+    S.txs = S.txs.filter(t => !(t.imp && String(t.imp).startsWith('mmb')));
+    const usedA = new Set(S.txs.flatMap(t => [t.acc, t.acc2]).concat(S.recs.map(r => r.acc)));
+    S.accounts = S.accounts.filter(a => usedA.has(a.id));
+    if (!S.accounts.length) S.accounts.push({id:uid(), name:'Compte courant', initial:0, cur:'EUR'});
+    const defNames = new Set(['expense', 'income'].flatMap(k => DEF[k].flatMap(([t, , subs]) => [k + '|' + t, ...subs.map(s => k + '|' + t + '|' + s)])));
+    const usedC = new Set(S.txs.map(t => t.cat).concat(S.recs.map(r => r.cat)));
+    const isDef = c => defNames.has(c.parent ? c.kind + '|' + (cat(c.parent) || {}).name + '|' + c.name : c.kind + '|' + c.name);
+    const drop = new Set(S.cats.filter(c => !isDef(c) && !usedC.has(c.id) && !S.budgets[c.id] && !S.cats.some(s => s.parent === c.id && usedC.has(s.id))).map(c => c.id));
+    S.cats = S.cats.filter(c => !drop.has(c.id) && !drop.has(c.parent)); S.rules = S.rules.filter(r => !drop.has(r.cat));
+    save(); render(); toast('Import annulé');
+  });
 }
 
 /* ---------- Export / sauvegarde ---------- */
@@ -769,7 +827,7 @@ function exportCSV() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [['Date', 'Type', 'Montant', 'Devise', 'Montant EUR', 'Montant payé', 'Devise payée', 'Catégorie', 'Sous-catégorie', 'Compte', 'Libellé'].join(';')];
   for (const t of S.txs.filter(t => !t.hidden).sort((a, b) => a.date.localeCompare(b.date))) { const c = cat(t.cat), tp = topOf(t.cat);
-    lines.push([t.date, {expense:'Dépense', income:'Revenu', transfer:'Virement'}[t.kind], (t.kind === 'expense' ? -t.amount : t.amount).toFixed(2).replace('.', ','), accCur(t.acc), (t.kind === 'expense' ? -eurOf(t) : eurOf(t)).toFixed(2).replace('.', ','), t.fx ? t.fx.amt.toFixed(2).replace('.', ',') : '', t.fx ? t.fx.cur : '', tp ? tp.name : '', c && c !== tp ? c.name : '', t.kind === 'transfer' ? accName(t.acc) + ' → ' + accName(t.acc2) : accName(t.acc), t.note].map(q).join(';')); }
+    lines.push([t.date, t.adj ? 'Correction' : {expense:'Dépense', income:'Revenu', transfer:'Virement'}[t.kind], (t.kind === 'expense' ? -t.amount : t.amount).toFixed(2).replace('.', ','), accCur(t.acc), (t.kind === 'expense' ? -eurOf(t) : eurOf(t)).toFixed(2).replace('.', ','), t.fx ? t.fx.amt.toFixed(2).replace('.', ',') : '', t.fx ? t.fx.cur : '', tp ? tp.name : '', c && c !== tp ? c.name : '', t.kind === 'transfer' ? accName(t.acc) + ' → ' + accName(t.acc2) : accName(t.acc), t.note].map(q).join(';')); }
   shareFile(`finances-operations-${today()}.csv`, 'text/csv', '﻿' + lines.join('\r\n'));
 }
 
@@ -799,6 +857,7 @@ document.addEventListener('click', e => {
     case 'import': $('#fileCsv').click(); break;
     case 'rules': rulesSheet(); break;
     case 'mmb': $('#fileMmb').click(); break;
+    case 'undommb': undoMmb(); break;
     case 'rate': rateSheet(id); break;
     case 'fetchrates': toast('Mise à jour…'); fetchRates().then(ok => { render(); toast(ok ? 'Taux mis à jour' : 'Impossible de joindre le service de taux (hors ligne ?)'); }); break;
     case 'export': exportJSON(); break;
