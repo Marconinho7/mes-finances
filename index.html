@@ -259,6 +259,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 /* ---------- Devises ---------- */
 const CURS = ['EUR','USD','GBP','CHF','JPY','CAD','AUD','NZD','SEK','NOK','DKK','ISK','PLN','CZK','HUF','RON','BGN','TRY','CNY','HKD','SGD','KRW','INR','IDR','THB','MYR','PHP','ILS','BRL','MXN','ZAR','MAD','TND','AED'];
 const CUR_NAMES = {EUR:'euro',USD:'dollar américain',GBP:'livre sterling',CHF:'franc suisse',JPY:'yen',CAD:'dollar canadien',AUD:'dollar australien',NZD:'dollar néo-zélandais',SEK:'couronne suédoise',NOK:'couronne norvégienne',DKK:'couronne danoise',ISK:'couronne islandaise',PLN:'zloty',CZK:'couronne tchèque',HUF:'forint',RON:'leu roumain',BGN:'lev bulgare',TRY:'livre turque',CNY:'yuan',HKD:'dollar de Hong Kong',SGD:'dollar de Singapour',KRW:'won',INR:'roupie indienne',IDR:'roupie indonésienne',THB:'baht',MYR:'ringgit',PHP:'peso philippin',ILS:'shekel',BRL:'réal',MXN:'peso mexicain',ZAR:'rand',MAD:'dirham marocain',TND:'dinar tunisien',AED:'dirham des Émirats'};
+function freezeEur() { let n = 0; for (const t of S.txs) if (t.eur == null) { const e = toEur(t.amount, accCur(t.acc)); if (e != null) { t.eur = e; n++; } } return n; }
 function migrate() { S.rates = S.rates || {date:null, src:'', r:{}, m:{}}; S.rates.r = S.rates.r || {}; S.rates.m = S.rates.m || {}; for (const a of S.accounts) a.cur = a.cur || 'EUR'; }
 const accCur = id => (S.accounts.find(a => a.id === id) || {}).cur || 'EUR';
 const rate = c => c === 'EUR' ? 1 : S.rates.r[c];
@@ -271,7 +272,7 @@ async function fetchRates() {
   const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
   for (const u of urls) { try { const r = await fetch(u, {cache:'no-store'}); if (!r.ok) continue; const j = await r.json(); if (!j || !j.rates) continue;
     for (const [k, v] of Object.entries(j.rates)) if (v > 0) { S.rates.r[k] = v; delete S.rates.m[k]; }
-    S.rates.date = j.date || today(); S.rates.src = 'Frankfurter (taux de référence BCE)'; S.rates.fetched = Date.now(); save(); return true; } catch (e) {} }
+    freezeEur(); S.rates.date = j.date || today(); S.rates.src = 'Frankfurter (taux de référence BCE)'; S.rates.fetched = Date.now(); save(); return true; } catch (e) {} }
   return false;
 }
 const curOpts = sel => CURS.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c} · ${esc(CUR_NAMES[c] || c)}</option>`).join('');
@@ -488,7 +489,7 @@ function saveTx() {
   if (F.kind !== 'transfer' && !F.cat) { toast('Choisis une catégorie'); return; }
   if (F.kind === 'transfer' && F.acc === F.acc2) { toast('Choisis deux comptes différents'); return; }
   const rec = {kind:F.kind, amount:r2(amount), amount2, fx, eur, cat:F.kind === 'transfer' ? null : F.cat, acc:F.acc, acc2:F.kind === 'transfer' ? F.acc2 : undefined, date:F.date, note:F.note.trim()};
-  if (F.id) { const t = S.txs.find(x => x.id === F.id); Object.assign(t, rec); }
+  if (F.id) { const t = S.txs.find(x => x.id === F.id); if (t.eur != null && t.acc === rec.acc && Math.abs(t.amount - rec.amount) < .005) rec.eur = t.eur; Object.assign(t, rec); }
   else if (F.freq) { const d = pdate(F.date); S.recs.push({id:uid(), ...rec, date:undefined, freq:F.freq, day:d.getDate(), next:F.date}); runRecurring(); }
   else S.txs.push({id:uid(), ...rec});
   if (rec.note && rec.cat && F.kind !== 'transfer') learn(rec.note, rec.cat);
@@ -544,7 +545,7 @@ function rateSheet(c) {
   <small class="note" style="margin:8px 4px">Un taux saisi à la main est remplacé par celui de la BCE à la prochaine mise à jour, si la BCE publie cette devise.</small>
   <div style="margin-top:18px"><button class="btn" id="rsave">Enregistrer</button></div>`);
   $('#rcur').onchange = e => { const r = rate(e.target.value); $('#rval').value = r ? String(r).replace('.', ',') : ''; };
-  $('#rsave').onclick = () => { const v = parseNum($('#rval').value), k = $('#rcur').value; if (!(v > 0)) { toast('Indique un taux'); return; } S.rates.r[k] = v; S.rates.m[k] = true; save(); closeSheet(); render(); toast('Taux enregistré'); };
+  $('#rsave').onclick = () => { const v = parseNum($('#rval').value), k = $('#rcur').value; if (!(v > 0)) { toast('Indique un taux'); return; } S.rates.r[k] = v; S.rates.m[k] = true; freezeEur(); save(); closeSheet(); render(); toast('Taux enregistré'); };
 }
 
 /* ---------- Règles de classement ---------- */
@@ -707,7 +708,7 @@ $('#fileJson').addEventListener('change', async e => { const f = e.target.files[
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); });
 
 if (!storageOk) S.demo = S.demo;
-migrate();
+migrate(); freezeEur();
 const nGen = runRecurring();
 if (usedCurs().length && S.rates.date !== today() && navigator.onLine !== false) fetchRates().then(ok => ok && render()); save(); render(); if (nGen) toast(`${nGen} opération${nGen > 1 ? 's' : ''} récurrente${nGen > 1 ? 's' : ''} ajoutée${nGen > 1 ? 's' : ''}`);
 }
