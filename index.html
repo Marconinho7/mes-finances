@@ -149,6 +149,7 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fileCsv" accept=".csv,.txt,text/csv,text/plain" hidden>
+<input type="file" id="fileMmb" hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 
 <script>
@@ -299,7 +300,7 @@ function runRecurring() {
 }
 
 /* ---------- Calculs ---------- */
-const inMonth = (m) => S.txs.filter(t => t.date.startsWith(m));
+const inMonth = (m) => S.txs.filter(t => !t.hidden && t.date.startsWith(m));
 const sum = (arr, kind) => arr.reduce((s, t) => s + (t.kind === kind ? eurOf(t) : 0), 0);
 function balance(accId) { const a = S.accounts.find(x => x.id === accId); let b = a ? +a.initial || 0 : 0;
   for (const t of S.txs) { if (t.kind === 'income' && t.acc === accId) b += t.amount; if (t.kind === 'expense' && t.acc === accId) b -= t.amount; if (t.kind === 'transfer') { if (t.acc === accId) b -= t.amount; if (t.acc2 === accId) b += t.amount2 ?? t.amount; } }
@@ -383,7 +384,7 @@ const evoRO = new ResizeObserver(() => drawEvo()); evoRO.observe(document.body);
 
 function list() {
   const q = norm(U.q);
-  let tx = q ? S.txs.filter(t => norm(t.note + ' ' + (cat(t.cat) || {}).name + ' ' + (topOf(t.cat) || {}).name).includes(q)) : inMonth(U.month);
+  let tx = q ? S.txs.filter(t => !t.hidden && norm(t.note + ' ' + (cat(t.cat) || {}).name + ' ' + (topOf(t.cat) || {}).name).includes(q)) : inMonth(U.month);
   if (U.kind !== 'all') tx = tx.filter(t => t.kind === U.kind);
   if (U.fcat) tx = tx.filter(t => { const tp = topOf(t.cat); return tp && tp.id === U.fcat; });
   if (U.facc) tx = tx.filter(t => t.acc === U.facc || t.acc2 === U.facc);
@@ -424,6 +425,7 @@ function more() {
    <button class="row plain" data-act="rate"><div class="t1 grow" style="color:var(--acc)">Saisir un taux à la main</div></button></div>
   <small class="note">Les totaux, budgets et graphiques sont en euros. Chaque opération garde sa valeur en euros au taux du jour de sa saisie ; seuls les soldes des comptes en devise utilisent le dernier taux.</small>
   <h2>Relevé bancaire</h2><div class="card"><button class="row plain" data-act="import"><div class="grow"><div class="t1" style="color:var(--acc)">Importer un relevé (CSV)</div><div class="t2">Exporté depuis S-Net / l'app Spuerkess ou une autre banque</div></div><span class="chev">›</span></button>
+   <button class="row plain" data-act="mmb"><div class="grow"><div class="t1" style="color:var(--acc)">Importer depuis l'ancienne app</div><div class="t2">Fichier .mmbackup de « Gestion des dépenses et budget »</div></div><span class="chev">›</span></button>
    <button class="row plain" data-act="rules"><div class="grow"><div class="t1">Règles de classement automatique</div><div class="t2">${S.rules.length} règle${S.rules.length > 1 ? 's' : ''} apprise${S.rules.length > 1 ? 's' : ''}</div></div><span class="chev">›</span></button></div>
   <h2>Sauvegarde</h2><div class="card"><button class="row plain" data-act="export"><div class="grow"><div class="t1" style="color:var(--acc)">Exporter une sauvegarde</div><div class="t2">${S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleDateString('fr-FR') : 'Jamais sauvegardé'}</div></div></button>
    <button class="row plain" data-act="restore"><div class="t1 grow" style="color:var(--acc)">Restaurer une sauvegarde</div></button>
@@ -645,6 +647,117 @@ function drawItems() {
 }
 async function readFileText(f) { const buf = await f.arrayBuffer(); let t = new TextDecoder('utf-8').decode(buf); if (t.includes(String.fromCharCode(0xfffd))) t = new TextDecoder('windows-1252').decode(buf); return t; }
 
+/* ---------- Import depuis l'ancienne app « Gestion des dépenses et budget » (.mmbackup) ---------- */
+const MMB_LABEL = {DefaultHome:'Maison', DefaultProducts:'Produits', DefaultCafe:'Café', DefaultHealth:'Santé', DefaultTransport:'Transport', DefaultLeisure:'Loisirs', DefaultSport:'Sport', DefaultFamily:'Famille', DefaultEducation:'Éducation', DefaultPresents:'Cadeaux', other_expense:'Autre', DefaultSalary:'Salaire', DefaultPresent:'Cadeau', DefaultPercents:'Intérêts', other_income:'Autre'};
+const MMB_MAP = {DefaultHome:'Logement', DefaultProducts:'Alimentation||Courses', DefaultCafe:'Alimentation||Restaurant', DefaultHealth:'Santé', DefaultTransport:'Transport', DefaultLeisure:'Loisirs', DefaultSport:'Loisirs||Sport', DefaultFamily:'Famille', DefaultEducation:'Famille||École', DefaultPresents:'Shopping||Cadeaux', other_expense:'Divers||Autres', DefaultSalary:'Salaire||Salaire net', DefaultPresent:'Divers||Cadeaux reçus', DefaultPercents:'Placements||Intérêts', other_income:'Divers||Autres'};
+let sqlP = null, MI = null;
+function loadSql() { return sqlP || (sqlP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'sql-wasm.js'; s.onload = () => initSqlJs({locateFile:f => f}).then(ok, ko); s.onerror = () => ko(new Error('sql.js')); document.head.appendChild(s); }).catch(e => { sqlP = null; throw e; })); }
+async function unzipEntry(buf, name) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf); let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Ce fichier n\'est pas une sauvegarde valide');
+  // certaines sauvegardes ont des octets en tête : on décale toutes les positions d'autant
+  const shift = e - dv.getUint32(e + 12, true) - dv.getUint32(e + 16, true); let p = dv.getUint32(e + 16, true) + shift; const n = dv.getUint16(e + 10, true);
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true) + shift;
+    const fname = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    if (fname.split('/').pop() === name) { const st = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = u8.subarray(st, st + csize);
+      if (method === 0) return data; if (method !== 8) throw new Error('Format de compression inconnu');
+      return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error('Base de données introuvable dans la sauvegarde');
+}
+const curDec = c => { try { return new Intl.NumberFormat('en', {style:'currency', currency:c}).resolvedOptions().maximumFractionDigits; } catch (e) { return 2; } };
+const mAmt = (v, c) => v == null ? null : r2(v / 10 ** curDec(c || 'EUR'));
+const argbHex = v => '#' + ((+v || 0) & 0xffffff).toString(16).padStart(6, '0');
+async function startMmb(file) {
+  toast('Lecture de la sauvegarde…');
+  const buf = await file.arrayBuffer(), head = new TextDecoder().decode(new Uint8Array(buf, 0, 15));
+  const dbBytes = head === 'SQLite format 3' ? new Uint8Array(buf) : await unzipEntry(buf, 'MyFinance.db');
+  let SQL; try { SQL = await loadSql(); } catch (e) { throw new Error('Le lecteur de sauvegarde n\'a pas pu se charger (fichiers sql-wasm manquants ?)'); }
+  const db = new SQL.Database(dbBytes);
+  const q = sql => { const r = db.exec(sql)[0]; return r ? r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))) : []; };
+  const tables = new Set(q("select name from sqlite_master where type='table'").map(r => r.name));
+  if (!tables.has('transaction') || !tables.has('category')) { db.close(); throw new Error('Cette sauvegarde ne vient pas de l\'app attendue'); }
+  const setting = k => (q(`select value from syncable_settings where uid='${k}'`)[0] || {}).value;
+  const defCur = (tables.has('syncable_settings') && setting('defaultCurrencyCode')) || 'EUR';
+  const links = {}; for (const l of tables.has('sync_link') ? q('select * from sync_link where isRemoved = 0') : []) { const o = links[l.entityUid] = links[l.entityUid] || []; o.push(l); }
+  const accs = q('select * from account where isRemoved = 0 order by position').map(a => ({uid:a.uid, name:a.title || (a.uid === 'main' ? 'Compte principal' : 'Compte'), cur:a.currencyCode || defCur, created:a.created}));
+  const cats = Object.fromEntries(q('select * from category').map(c => [c.uid, {uid:c.uid, name:c.title || MMB_LABEL[c.uid] || 'Catégorie', kind:c.type === 'Income' ? 'income' : 'expense', color:argbHex(c.color), removed:!!c.isRemoved, n:0}]));
+  const tags = Object.fromEntries((tables.has('tag') ? q('select uid, name from tag') : []).map(t => [t.uid, t.name]));
+  const linkOf = (uid, type) => (links[uid] || []).filter(l => l.otherType === type).map(l => l.otherUid);
+  const txs = [], inits = [];
+  for (const t of q('select * from "transaction" where isRemoved = 0 order by date')) {
+    const kind = t.type === 'Income' ? 'income' : 'expense', cat = linkOf(t.uid, 'Category')[0] || null, acc = linkOf(t.uid, 'Account')[0] || (accs[0] || {}).uid;
+    const ac = t.accountCurrencyCode || (accs.find(a => a.uid === acc) || {}).cur || defCur, amount = mAmt(t.amountInAccountCurrency, ac);
+    const x = {uid:t.uid, kind, date:String(t.date).slice(0, 10), amount, accCur:ac, acc, cat, tags:linkOf(t.uid, 'Tag').map(id => tags[id]).filter(Boolean), note:(t.comment || '').trim(),
+      fx:t.realCurrencyCode && t.realCurrencyCode !== ac && t.amountInRealCurrency != null ? {amt:mAmt(t.amountInRealCurrency, t.realCurrencyCode), cur:t.realCurrencyCode} : undefined,
+      eur:defCur === 'EUR' && t.amountInDefaultCurrency != null ? mAmt(t.amountInDefaultCurrency, 'EUR') : undefined};
+    const a = accs.find(y => y.uid === acc);
+    // Le solde saisi à l'installation est enregistré comme un revenu sans catégorie ni libellé, créé en même temps que le compte
+    if (kind === 'income' && !cat && !x.note && a && Math.abs(new Date(t.created) - new Date(a.created)) < 5 * 60e3) { inits.push(x); continue; }
+    if (cat && cats[cat]) cats[cat].n++;
+    txs.push(x);
+  }
+  const trs = []; let unsure = 0;
+  for (const t of tables.has('transfer') ? q('select * from transfer where isRemoved = 0') : []) {
+    const ls = links[t.uid] || []; let from = ls.find(l => /from|source/i.test(l.otherType)), to = ls.find(l => /to|dest|target/i.test(l.otherType) && l !== from);
+    if (!from || !to) { const ac = ls.filter(l => /account/i.test(l.otherType)).map(l => l.otherUid); const byCur = c => ac.find(u => (accs.find(a => a.uid === u) || {}).cur === c);
+      let f = byCur(t.fromCurrencyCode), d = ac.find(u => u !== f && (accs.find(a => a.uid === u) || {}).cur === t.toCurrencyCode);
+      if (!f || !d || t.fromCurrencyCode === t.toCurrencyCode) { f = ac[0]; d = ac[1]; unsure++; } from = {otherUid:f}; to = {otherUid:d}; }
+    trs.push({uid:t.uid, date:String(t.date).slice(0, 10), from:from.otherUid, to:to.otherUid, amount:mAmt(t.fromAmount, t.fromCurrencyCode), amount2:mAmt(t.toAmount, t.toCurrencyCode), fromCur:t.fromCurrencyCode, toCur:t.toCurrencyCode, note:(t.comment || '').trim()});
+  }
+  db.close();
+  const used = Object.values(cats).filter(c => c.n > 0);
+  const already = new Set(S.txs.filter(t => t.imp && String(t.imp).startsWith('mmb:')).map(t => t.imp));
+  const accMap = {}; for (const a of accs) { const same = S.accounts.find(x => norm(x.name) === norm(a.name) && x.cur === a.cur) || (accs.length === 1 && !S.demo && S.accounts.find(x => x.cur === a.cur)); accMap[a.uid] = same ? same.id : 'new'; }
+  const map = {}; for (const c of used) map[c.uid] = MMB_MAP[c.uid] || (tops(c.kind).find(t => norm(t.name) === norm(c.name)) || {}).name || '';
+  MI = {accs, cats, used, txs, trs, inits, unsure, already, accMap, map, tagsAsSub:true, initAsBal:true};
+  drawMmb();
+}
+function catPathOpts(kind, sel) { return tops(kind).map(t => `<optgroup label="${esc(t.name)}"><option value="${esc(t.name)}" ${sel === t.name ? 'selected' : ''}>${esc(t.name)}</option>${subsOf(t.id).map(s => { const v = t.name + '||' + s.name; return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(t.name)} › ${esc(s.name)}</option>`; }).join('')}</optgroup>`).join(''); }
+function drawMmb() {
+  const M = MI, all = M.txs.length + M.trs.length, dates = M.txs.map(t => t.date).concat(M.trs.map(t => t.date)).sort(), news = M.txs.filter(t => !M.already.has('mmb:' + t.uid)).length + M.trs.filter(t => !M.already.has('mmb:' + t.uid)).length;
+  const tagNames = [...new Set(M.txs.flatMap(t => t.tags))];
+  openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>Ancienne app</b><span style="width:60px"></span></div>
+  <div class="card pad" style="font-size:15px"><b>${all} opération${all > 1 ? 's' : ''}</b>${dates.length ? ` du ${esc(shortDate(dates[0]))} ${esc(dates[0].slice(0, 4))} au ${esc(shortDate(dates.at(-1)))} ${esc(dates.at(-1).slice(0, 4))}` : ''}<div class="t2" style="white-space:normal">${M.txs.filter(t => t.kind === 'expense').length} dépenses · ${M.txs.filter(t => t.kind === 'income').length} revenus · ${M.trs.length} virements${news < all ? ` · <b>${all - news} déjà importée${all - news > 1 ? 's' : ''}</b> (ignorée${all - news > 1 ? 's' : ''})` : ''}</div></div>
+  ${S.demo ? '<div class="banner" style="margin-top:12px"><p>Les <b>données d\'exemple</b> seront effacées avant l\'import.</p></div>' : ''}
+  <h2>Comptes</h2><div class="card">${M.accs.map(a => { const ini = M.inits.filter(x => x.acc === a.uid).reduce((s, x) => s + x.amount, 0); return `<div class="pad" style="border-bottom:.5px solid var(--sep)"><div class="t1">${esc(a.name)} <span class="t2">(${esc(a.cur)})</span></div><select data-macc="${esc(a.uid)}" style="margin-top:8px">${S.demo ? '' : S.accounts.filter(x => x.cur === a.cur).map(x => `<option value="${esc(x.id)}" ${M.accMap[a.uid] === x.id ? 'selected' : ''}>→ ${esc(x.name)}</option>`).join('')}<option value="new" ${M.accMap[a.uid] === 'new' ? 'selected' : ''}>Créer le compte « ${esc(a.name)} »</option></select>${ini ? `<label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px"><input type="checkbox" id="minit" ${M.initAsBal ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>Utiliser <b>${money(ini, a.cur)}</b> comme <b>solde de départ</b> (saisi à l'installation de l'ancienne app), et non comme un revenu</span></label>` : ''}</div>`; }).join('')}</div>
+  <h2>Catégories (ancienne → nouvelle)</h2><div class="card">${M.used.length ? M.used.map(c => `<div class="pad" style="border-bottom:.5px solid var(--sep)"><div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(c.color)}"></span><span class="t1 grow">${esc(c.name)}</span><span class="t2">${c.n} op.</span></div><select data-mcat="${esc(c.uid)}" style="margin-top:8px"><option value="">Créer la catégorie « ${esc(c.name)} »</option>${catPathOpts(c.kind, M.map[c.uid])}</select></div>`).join('') : '<p class="empty">Aucune catégorie utilisée.</p>'}</div>
+  ${tagNames.length ? `<label class="card pad" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px"><input type="checkbox" id="mtags" ${M.tagsAsSub ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>Transformer les <b>étiquettes</b> (${tagNames.slice(0, 6).map(esc).join(', ')}${tagNames.length > 6 ? '…' : ''}) en <b>sous-catégories</b>. Sinon, elles sont ajoutées au libellé.</span></label>` : ''}
+  ${M.unsure ? `<small class="note" style="margin:10px 4px">⚠️ Pour ${M.unsure} virement(s), le sens (compte de départ / d'arrivée) a été deviné : vérifie-les après l'import.</small>` : ''}
+  <div style="margin-top:16px"><button class="btn" id="mgo" ${news ? '' : 'disabled'}>${news ? `Importer ${news} opération${news > 1 ? 's' : ''}` : 'Tout est déjà importé'}</button></div>
+  <small class="note" style="margin:8px 4px">La conversion se fait sur ce téléphone : la sauvegarde n'est envoyée nulle part.</small>`);
+  sheet.querySelectorAll('[data-macc]').forEach(s => s.onchange = () => { M.accMap[s.dataset.macc] = s.value; });
+  sheet.querySelectorAll('[data-mcat]').forEach(s => s.onchange = () => { M.map[s.dataset.mcat] = s.value; });
+  const ti = $('#mtags'); if (ti) ti.onchange = () => M.tagsAsSub = ti.checked;
+  const ii = $('#minit'); if (ii) ii.onchange = () => M.initAsBal = ii.checked;
+  $('#mgo').onclick = runMmb;
+}
+function runMmb() {
+  const M = MI;
+  if (S.demo) { S = freshState(false); migrate(); S.accounts = []; for (const k in M.accMap) M.accMap[k] = 'new'; }
+  const accId = {}; for (const a of M.accs) { let id = M.accMap[a.uid]; if (!id || id === 'new' || !S.accounts.some(x => x.id === id)) { id = uid(); S.accounts.push({id, name:a.name, initial:0, cur:a.cur}); } accId[a.uid] = id; }
+  const findPath = (kind, path) => { const [tn, sn] = path.split('||'); const t = tops(kind).find(x => x.name === tn); if (!t) return null; return sn ? (subsOf(t.id).find(x => x.name === sn) || t).id : t.id; };
+  const catId = {}; for (const c of M.used) { let id = M.map[c.uid] ? findPath(c.kind, M.map[c.uid]) : null; if (!id) { id = uid(); S.cats.push({id, name:c.name, kind:c.kind, color:c.color, parent:null, abbr:initials(c.name)}); } catId[c.uid] = id; }
+  const subFor = (base, tag) => { const top = topOf(base); let s = subsOf(top.id).find(x => norm(x.name) === norm(tag)); if (!s) { s = {id:uid(), name:tag, kind:top.kind, color:top.color, parent:top.id}; S.cats.push(s); } return s.id; };
+  let n = 0;
+  const taken = new Set(S.txs.filter(t => t.imp).map(t => t.imp));
+  for (const x of M.txs) { if (taken.has('mmb:' + x.uid)) continue;
+    let c = x.cat && catId[x.cat] ? catId[x.cat] : fallbackCat(x.kind), note = x.note, tg = x.tags.slice();
+    if (M.tagsAsSub && tg.length) c = subFor(c, tg.shift());
+    if (tg.length) note = (note ? note + ' ' : '') + tg.map(t => '#' + t).join(' ');
+    const acc = accId[x.acc] || S.accounts[0].id, ac = accCur(acc), amount = ac === x.accCur ? x.amount : (conv(x.amount, x.accCur, ac) ?? x.amount);
+    S.txs.push({id:uid(), date:x.date, kind:x.kind, amount, fx:x.fx, eur:x.eur ?? toEur(amount, ac) ?? undefined, cat:c, acc, note, imp:'mmb:' + x.uid}); n++; }
+  for (const t of M.trs) { if (taken.has('mmb:' + t.uid) || !accId[t.from] || !accId[t.to]) continue;
+    S.txs.push({id:uid(), date:t.date, kind:'transfer', amount:t.amount, amount2:t.fromCur !== t.toCur ? t.amount2 : undefined, eur:toEur(t.amount, t.fromCur) ?? undefined, cat:null, acc:accId[t.from], acc2:accId[t.to], note:t.note, imp:'mmb:' + t.uid}); n++; }
+  for (const x of M.inits) { if (taken.has('mmb:' + x.uid)) continue; const acc = accId[x.acc]; if (!acc) continue;
+    if (M.initAsBal) { const a = S.accounts.find(y => y.id === acc); a.initial = r2((+a.initial || 0) + x.amount); S.txs.push({id:uid(), date:x.date, kind:'income', amount:0, eur:0, cat:fallbackCat('income'), acc, note:'Solde de départ importé', imp:'mmb:' + x.uid, hidden:1}); }
+    else { S.txs.push({id:uid(), date:x.date, kind:'income', amount:x.amount, eur:x.eur ?? toEur(x.amount, accCur(acc)) ?? undefined, cat:fallbackCat('income'), acc, note:'Solde initial (ancienne app)', imp:'mmb:' + x.uid}); n++; } }
+  freezeEur(); save(); closeSheet(); MI = null; U.tab = 'list'; const last = S.txs.filter(t => t.imp && !t.hidden).map(t => t.date).sort().at(-1); if (last) U.month = last.slice(0, 7); render(); toast(`${n} opération${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''}`);
+}
+
 /* ---------- Export / sauvegarde ---------- */
 async function shareFile(name, type, content) {
   const blob = new Blob([content], {type}); const file = new File([blob], name, {type});
@@ -655,7 +768,7 @@ async function exportJSON() { const ok = await shareFile(`finances-sauvegarde-${
 function exportCSV() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [['Date', 'Type', 'Montant', 'Devise', 'Montant EUR', 'Montant payé', 'Devise payée', 'Catégorie', 'Sous-catégorie', 'Compte', 'Libellé'].join(';')];
-  for (const t of S.txs.slice().sort((a, b) => a.date.localeCompare(b.date))) { const c = cat(t.cat), tp = topOf(t.cat);
+  for (const t of S.txs.filter(t => !t.hidden).sort((a, b) => a.date.localeCompare(b.date))) { const c = cat(t.cat), tp = topOf(t.cat);
     lines.push([t.date, {expense:'Dépense', income:'Revenu', transfer:'Virement'}[t.kind], (t.kind === 'expense' ? -t.amount : t.amount).toFixed(2).replace('.', ','), accCur(t.acc), (t.kind === 'expense' ? -eurOf(t) : eurOf(t)).toFixed(2).replace('.', ','), t.fx ? t.fx.amt.toFixed(2).replace('.', ',') : '', t.fx ? t.fx.cur : '', tp ? tp.name : '', c && c !== tp ? c.name : '', t.kind === 'transfer' ? accName(t.acc) + ' → ' + accName(t.acc2) : accName(t.acc), t.note].map(q).join(';')); }
   shareFile(`finances-operations-${today()}.csv`, 'text/csv', '﻿' + lines.join('\r\n'));
 }
@@ -685,6 +798,7 @@ document.addEventListener('click', e => {
     case 'delrec': ask('Arrêter cette opération récurrente ? Les opérations déjà passées sont conservées.', 'Arrêter', () => { S.recs = S.recs.filter(r => r.id !== id); save(); render(); }); break;
     case 'import': $('#fileCsv').click(); break;
     case 'rules': rulesSheet(); break;
+    case 'mmb': $('#fileMmb').click(); break;
     case 'rate': rateSheet(id); break;
     case 'fetchrates': toast('Mise à jour…'); fetchRates().then(ok => { render(); toast(ok ? 'Taux mis à jour' : 'Impossible de joindre le service de taux (hors ligne ?)'); }); break;
     case 'export': exportJSON(); break;
@@ -703,6 +817,7 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.budget) { const v = parseNum(t.value); if (v > 0) S.budgets[t.dataset.budget] = Math.round(v * 100) / 100; else delete S.budgets[t.dataset.budget]; save(); render(); }
 });
 $('#fileCsv').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { startImport(await readFileText(f)); } catch (err) { toast('Lecture impossible'); } });
+$('#fileMmb').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await startMmb(f); } catch (err) { toast(err.message || 'Lecture impossible'); } });
 $('#fileJson').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const d = JSON.parse(await f.text()); if (!d.cats || !d.txs) throw 0; ask(`Remplacer les données actuelles par cette sauvegarde (${d.txs.length} opérations) ?`, 'Restaurer', () => { S = d; migrate(); save(); render(); toast('Sauvegarde restaurée'); }); } catch (err) { toast('Fichier de sauvegarde invalide'); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); });
