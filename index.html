@@ -53,6 +53,7 @@ button.row:active,.tap:active{background:var(--fill)}
 .hero{padding:18px 16px 16px}
 .hero .lbl{font-size:13px;color:var(--ink2)}
 .hero .big{font-size:clamp(34px,10vw,46px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:2px 0 12px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.kpis>.card{margin:0}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .duo>div{background:var(--bg);border-radius:10px;padding:10px 12px}
 .duo .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -98,7 +99,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 nav.tabs button{flex:1;border:0;background:none;color:var(--ink3);font:500 10px/1.2 inherit;font-family:inherit;display:grid;justify-items:center;gap:3px;min-height:48px;padding:4px 0}
 nav.tabs button.on{color:var(--acc)}
-nav.tabs svg{width:26px;height:26px}
+nav.tabs svg{width:25px;height:25px}
+nav.tabs button{min-width:0}
+.subtabs{margin-bottom:16px}
+.avail{display:block;width:100%;border:0;text-align:left;font:inherit;color:#fff;background:linear-gradient(135deg,#0a84ff,#0060df);border-radius:14px;padding:16px 18px 14px;margin:0 0 14px;box-shadow:0 6px 18px #007aff33}
+.avail .lbl{display:block;font-size:13px;opacity:.85}.avail .abig{display:block;font-size:clamp(32px,9vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}.avail .asub{display:block;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avail:active{opacity:.85}
 nav.tabs .add{color:#fff}
 nav.tabs .add span{width:52px;height:52px;border-radius:26px;background:var(--acc);display:grid;place-items:center;margin-top:-8px;box-shadow:0 4px 14px #007aff55}
 nav.tabs .add svg{width:28px;height:28px}
@@ -142,7 +148,7 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Accueil</button>
   <button data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Opérations</button>
   <button data-act="new" class="add" aria-label="Ajouter une opération"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
-  <button data-tab="budgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 6"/></svg>Budgets</button>
+  <button data-tab="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M7 6V4.5h10V6"/></svg>Suivi</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
 </nav>
 
@@ -157,7 +163,7 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.5.0', APP_DATE = '12/12/2026';
+const APP_VERSION = '1.5.2', APP_DATE = '12/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -262,7 +268,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 const CURS = ['EUR','USD','GBP','CHF','JPY','CAD','AUD','NZD','SEK','NOK','DKK','ISK','PLN','CZK','HUF','RON','BGN','TRY','CNY','HKD','SGD','KRW','INR','IDR','THB','MYR','PHP','ILS','BRL','MXN','ZAR','MAD','TND','AED'];
 const CUR_NAMES = {EUR:'euro',USD:'dollar américain',GBP:'livre sterling',CHF:'franc suisse',JPY:'yen',CAD:'dollar canadien',AUD:'dollar australien',NZD:'dollar néo-zélandais',SEK:'couronne suédoise',NOK:'couronne norvégienne',DKK:'couronne danoise',ISK:'couronne islandaise',PLN:'zloty',CZK:'couronne tchèque',HUF:'forint',RON:'leu roumain',BGN:'lev bulgare',TRY:'livre turque',CNY:'yuan',HKD:'dollar de Hong Kong',SGD:'dollar de Singapour',KRW:'won',INR:'roupie indienne',IDR:'roupie indonésienne',THB:'baht',MYR:'ringgit',PHP:'peso philippin',ILS:'shekel',BRL:'réal',MXN:'peso mexicain',ZAR:'rand',MAD:'dirham marocain',TND:'dinar tunisien',AED:'dirham des Émirats'};
 function freezeEur() { let n = 0; for (const t of S.txs) if (t.eur == null) { const e = toEur(t.amount, accCur(t.acc)); if (e != null) { t.eur = e; n++; } } return n; }
-function migrate() { S.rates = S.rates || {date:null, src:'', r:{}, m:{}}; S.rates.r = S.rates.r || {}; S.rates.m = S.rates.m || {}; for (const a of S.accounts) a.cur = a.cur || 'EUR'; }
+function migrate() { S.rates = S.rates || {date:null, src:'', r:{}, m:{}}; S.rates.r = S.rates.r || {}; S.rates.m = S.rates.m || {}; for (const a of S.accounts) { a.cur = a.cur || 'EUR'; if (a.avail === undefined) a.avail = !/pargne|livret|saving|invest|bourse|\bpea\b|assurance/i.test(a.name); } }
 const accCur = id => (S.accounts.find(a => a.id === id) || {}).cur || 'EUR';
 const rate = c => c === 'EUR' ? 1 : S.rates.r[c];
 const toEur = (n, c) => { const r = rate(c); return r ? r2(n / r) : null; };
@@ -310,9 +316,14 @@ function byTop(arr, kind) { const m = new Map(); for (const t of arr) if (t.kind
 function bySub(arr, topId) { const m = new Map(); for (const t of arr) { if (t.adj) continue; const tp = topOf(t.cat); if ((tp ? tp.id : 'none') === topId) { const c = cat(t.cat); const k = c ? c.name : 'Non classé'; m.set(k, (m.get(k) || 0) + eurOf(t)); } } return [...m].sort((a, b) => b[1] - a[1]); }
 
 /* ---------- État de l'interface ---------- */
-const U = {tab:'home', month:today().slice(0, 7), brk:'expense', open:null, q:'', kind:'all', fcat:'', facc:'', setKind:'expense'};
+const U = {tab:'home', sub:'accounts', per:'month', balMode:'all', month:today().slice(0, 7), brk:'expense', open:null, q:'', kind:'all', fcat:'', facc:'', setKind:'expense'};
 
 /* ---------- Rendu ---------- */
+const curKey = () => U.per === 'year' ? U.month.slice(0, 4) : U.month;
+const prevKey = () => U.per === 'year' ? String(+U.month.slice(0, 4) - 1) : shiftMonth(U.month, -1);
+const inPeriod = (k = curKey()) => S.txs.filter(t => !t.hidden && t.date.startsWith(k));
+const perLabel = k => k.length === 4 ? k : monthLabel(k);
+function periodBar() { const y = U.per === 'year'; return `<div class="seg" style="margin-bottom:4px"><button data-act="per" data-k="month" class="${y ? '' : 'on'}">Mois</button><button data-act="per" data-k="year" class="${y ? 'on' : ''}">Année</button></div><div class="monthbar"><button class="ib" data-act="prev" aria-label="${y ? 'Année' : 'Mois'} précédent${y ? 'e' : ''}">‹</button><b>${esc(perLabel(curKey()))}</b><button class="ib" data-act="next" aria-label="${y ? 'Année' : 'Mois'} suivant${y ? 'e' : ''}">›</button></div>`; }
 function monthBar() { return `<div class="monthbar"><button class="ib" data-act="prev" aria-label="Mois précédent">‹</button><b>${monthLabel(U.month)}</b><button class="ib" data-act="next" aria-label="Mois suivant">›</button></div>`; }
 function txRow(t) {
   const c = cat(t.cat), isT = t.kind === 'transfer';
@@ -326,9 +337,19 @@ function txRow(t) {
 }
 function render() {
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === U.tab));
-  const v = {home, list, budgets, more}[U.tab]();
+  const v = {home, list, accounts:suivi, more}[U.tab]();
   $('#app').innerHTML = v;
-  if (U.tab === 'home') drawEvo();
+  if (U.tab === 'accounts' && U.sub === 'accounts') { drawEvo(); drawBal(); }
+}
+const availAccs = () => S.accounts.filter(a => a.avail !== false);
+const eurBal = a => toEur(balance(a.id), a.cur) ?? 0;
+function availCard() { const acc = availAccs(), tot = acc.reduce((s, a) => s + eurBal(a), 0);
+  return `<button class="avail" data-act="availpick"><span class="lbl">Disponible</span><span class="abig">${tot < 0 ? '−' : ''}${money(Math.abs(tot))}</span><span class="asub">${acc.length ? acc.map(a => esc(a.name)).join(' + ') : 'Aucun compte choisi'} · <u>choisir</u></span></button>`; }
+function availSheet() {
+  openSheet(`<div class="sheethead"><span style="width:60px"></span><b>Solde disponible</b><button class="link" data-act="close" style="font-weight:600">OK</button></div>
+  <p class="t2" style="white-space:normal;margin:6px 4px 12px">Choisis les comptes à additionner dans « Disponible », par exemple ton compte courant et tes espèces, mais pas ton épargne.</p>
+  <div class="card">${S.accounts.map(a => `<label class="row plain"><input type="checkbox" data-avail="${esc(a.id)}" ${a.avail !== false ? 'checked' : ''} style="width:24px;min-height:0;flex:none"><div class="grow t1">${esc(a.name)}</div><span class="num">${money(balance(a.id), a.cur)}</span></label>`).join('')}</div>`);
+  sheet.querySelectorAll('[data-avail]').forEach(c => c.onchange = () => { const a = S.accounts.find(x => x.id === c.dataset.avail); a.avail = c.checked; save(); render(); });
 }
 function banners() {
   let h = '';
@@ -339,8 +360,9 @@ function banners() {
   return h;
 }
 function home() {
-  const tx = inMonth(U.month), inc = sum(tx, 'income'), exp = sum(tx, 'expense');
-  const ptx = inMonth(shiftMonth(U.month, -1)), pexp = sum(ptx, 'expense');
+  const Y = U.per === 'year', f = Y ? 12 : 1, tx = inPeriod(), inc = sum(tx, 'income'), exp = sum(tx, 'expense');
+  const ptx = inPeriod(prevKey()), pexp = sum(ptx, 'expense');
+  const nM = Y ? (U.month.slice(0, 4) === today().slice(0, 4) ? new Date().getMonth() + 1 : 12) : 1;
   const dp = pexp ? Math.round((exp - pexp) / pexp * 100) : null;
   const brk = byTop(tx, U.brk), tot = U.brk === 'expense' ? exp : inc;
   // Anneau : 5 plus grosses catégories + « Autres »
@@ -349,45 +371,85 @@ function home() {
   const R = 62, C = 2 * Math.PI * R; let off = 0;
   const arcs = tot > 0 ? segs.map(s => { const L = s.v / tot * C, g = segs.length > 1 ? Math.min(2.5, L / 2) : 0; const a = `<circle r="${R}" cx="75" cy="75" fill="none" stroke="${esc(s.c ? s.c.color : '#aeaeb2')}" stroke-width="20" stroke-dasharray="${(L - g).toFixed(2)} ${(C - L + g).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 75 75)"/>`; off += L; return a; }).join('') : `<circle r="${R}" cx="75" cy="75" fill="none" stroke="var(--fill)" stroke-width="20"/>`;
   const legend = segs.map(s => `<div><span class="dot" style="background:${esc(s.c ? s.c.color : '#aeaeb2')}"></span><span>${esc(s.c ? s.c.name : 'Non classé')}</span><span class="num">${Math.round(s.v / tot * 100)} %</span></div>`).join('');
-  const rows = brk.map(([id, v]) => { const c = cat(id), b = U.brk === 'expense' ? S.budgets[id] : 0, pct = b ? v / b : 0, col = pct > 1 ? 'var(--bad)' : pct > .85 ? 'var(--warn)' : (c ? c.color : '#aeaeb2');
+  const rows = brk.map(([id, v]) => { const c = cat(id), b = U.brk === 'expense' ? (S.budgets[id] || 0) * f : 0, pct = b ? v / b : 0, col = pct > 1 ? 'var(--bad)' : pct > .85 ? 'var(--warn)' : (c ? c.color : '#aeaeb2');
     const open = U.open === id;
     return `<button class="row" data-act="toggle" data-id="${esc(id)}" aria-expanded="${open}">${badge(c)}<div class="grow"><div class="t1">${esc(c ? c.name : 'Non classé')}</div>${b ? `<div class="t2">${money(v)} sur ${money(b)}${pct > 1 ? ` · <span class="status" style="color:var(--bad)">dépassé de ${money(v - b)}</span>` : ''}</div><div class="meter"><i style="width:${Math.min(100, pct * 100)}%;background:${col}"></i></div>` : `<div class="t2">${Math.round(v / tot * 100)} % du total</div>`}</div><span class="num">${money(v)}</span></button>${open ? `<div class="sub">${bySub(tx.filter(t => t.kind === U.brk), id).map(([n, x]) => `<div><span>${esc(n)}</span><span class="num">${money(x)}</span></div>`).join('')}</div>` : ''}`; }).join('');
   const recent = tx.filter(t => t.date <= today()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-  return `<h1>Mes finances</h1>${banners()}${monthBar()}
-  <div class="card hero"><div class="lbl">Solde du mois</div><div class="big ${inc - exp >= 0 ? 'pos' : ''}">${inc - exp >= 0 ? '+' : '−'}${money(Math.abs(inc - exp))}</div>
-   <div class="duo"><div><div class="delta">Revenus</div><div class="v pos">${money(inc)}</div></div><div><div class="delta">Dépenses</div><div class="v">${money(exp)}</div>${dp !== null ? `<div class="delta">${dp > 0 ? '+' : ''}${dp} % vs ${MOIS[+shiftMonth(U.month, -1).slice(5) - 1]}</div>` : ''}</div></div></div>
+  return `<h1>Mes finances</h1>${banners()}${availCard()}${periodBar()}
+  <div class="card hero"><div class="lbl">Solde ${Y ? 'de l\'année' : 'du mois'}</div><div class="big ${inc - exp >= 0 ? 'pos' : ''}">${inc - exp >= 0 ? '+' : '−'}${money(Math.abs(inc - exp))}</div>
+   <div class="duo"><div><div class="delta">Revenus</div><div class="v pos">${money(inc)}</div></div><div><div class="delta">Dépenses</div><div class="v">${money(exp)}</div>${dp !== null ? `<div class="delta">${dp > 0 ? '+' : ''}${dp} % vs ${Y ? esc(prevKey()) : MOIS[+shiftMonth(U.month, -1).slice(5) - 1]}</div>` : ''}</div></div>${Y && (inc || exp) ? `<div class="t2" style="margin-top:10px;white-space:normal">En moyenne par mois${nM < 12 ? ` (sur ${nM} mois)` : ''} : <span class="pos">+${money(inc / nM)}</span> de revenus · −${money(exp / nM)} de dépenses</div>` : ''}</div>
   <h2>Répartition par catégorie</h2>
   <div class="card"><div class="pad" style="padding-bottom:0"><div class="seg"><button data-act="brk" data-k="expense" class="${U.brk === 'expense' ? 'on' : ''}">Dépenses</button><button data-act="brk" data-k="income" class="${U.brk === 'income' ? 'on' : ''}">Revenus</button></div></div>
-   ${tot > 0 ? `<div class="donutwrap"><svg viewBox="0 0 150 150" role="img" aria-label="Répartition des ${U.brk === 'expense' ? 'dépenses' : 'revenus'} par catégorie">${arcs}<text x="75" y="72" text-anchor="middle" font-size="11" fill="var(--ink2)">Total</text><text x="75" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${esc(compact(tot))}</text></svg><div class="leg">${legend}</div></div>${rows}` : `<p class="empty">Aucun${U.brk === 'expense' ? 'e dépense' : ' revenu'} ce mois-ci.</p>`}</div>
+   ${tot > 0 ? `<div class="donutwrap"><svg viewBox="0 0 150 150" role="img" aria-label="Répartition des ${U.brk === 'expense' ? 'dépenses' : 'revenus'} par catégorie">${arcs}<text x="75" y="72" text-anchor="middle" font-size="11" fill="var(--ink2)">Total</text><text x="75" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${esc(compact(tot))}</text></svg><div class="leg">${legend}</div></div>${rows}` : `<p class="empty">Aucun${U.brk === 'expense' ? 'e dépense' : ' revenu'} ${Y ? 'cette année' : 'ce mois-ci'}.</p>`}</div>
   <small class="note">Touche une catégorie pour voir le détail par sous-catégorie.</small>
-  <h2>Évolution sur 6 mois</h2>
-  <div class="card"><div class="fig" id="evo"><svg></svg><div class="tip" id="tip"></div></div><div class="legend2"><span><span class="dot" style="background:var(--ser1)"></span>Revenus</span><span><span class="dot" style="background:var(--ser2)"></span>Dépenses</span></div></div>
-  <h2>Comptes</h2><div class="card">${S.accounts.map(a => { const b = balance(a.id), e = toEur(b, a.cur); return `<div class="row plain"><div class="grow t1">${esc(a.name)}</div><span class="num">${money(b, a.cur)}${a.cur !== 'EUR' ? `<div class="t2 num">${e == null ? 'taux inconnu' : '≈ ' + money(e)}</div>` : ''}</span></div>`; }).join('')}<div class="row plain"><div class="grow"><div class="t1"><b>Total en euros</b></div>${S.accounts.some(a => a.cur !== 'EUR') ? `<div class="t2">Converti au taux ${S.rates.date ? 'du ' + esc(shortDate(S.rates.date)) : 'saisi'}</div>` : ''}</div><span class="num"><b>${money(S.accounts.reduce((s, a) => s + (toEur(balance(a.id), a.cur) ?? 0), 0))}</b></span></div></div>
   <h2>Dernières opérations</h2><div class="card">${recent.length ? recent.map(txRow).join('') : '<p class="empty">Rien pour l\'instant. Touche + pour ajouter une opération.</p>'}</div>
   ${recent.length ? '<button class="link" data-goto="list">Tout voir ›</button>' : ''}`;
 }
 function drawEvo() {
-  const box = $('#evo'); if (!box) return; const svg = box.querySelector('svg'), tip = $('#tip');
-  const W = box.clientWidth, H = box.clientHeight, ml = 36, mb = 22, mt = 10;
-  const ms = []; for (let k = 5; k >= 0; k--) { const m = shiftMonth(U.month, -k), tx = inMonth(m); ms.push({m, inc:sum(tx, 'income'), exp:sum(tx, 'expense')}); }
+  const box = $('#evo'); if (!box) return; const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = box.clientWidth, H = box.clientHeight, ml = 38, mb = 22, mt = 10, end = today().slice(0, 7);
+  const ms = []; for (let k = 11; k >= 0; k--) { const m = shiftMonth(end, -k), tx = inMonth(m); ms.push({m, inc:sum(tx, 'income'), exp:sum(tx, 'expense')}); }
   const max = Math.max(1, ...ms.map(x => Math.max(x.inc, x.exp))), step = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / step) * step;
-  const y = v => mt + (H - mt - mb) * (1 - v / top), gw = (W - ml) / ms.length, bw = Math.min(16, (gw - 14) / 2);
-  const bar = (x, v, col) => { const h = Math.max(0, y(0) - y(v)), r = Math.min(4, h, bw / 2); return h ? `<path d="M${x},${y(0)} V${y(v) + r} Q${x},${y(v)} ${x + r},${y(v)} H${x + bw - r} Q${x + bw},${y(v)} ${x + bw},${y(v) + r} V${y(0)} Z" fill="${col}"/>` : ''; };
+  const y = v => mt + (H - mt - mb) * (1 - v / top), gw = (W - ml) / ms.length, bw = Math.max(3, Math.min(14, (gw - 6) / 2));
+  const bar = (x, v, col) => { const h = Math.max(0, y(0) - y(v)), r = Math.min(3, h, bw / 2); return h ? `<path d="M${x},${y(0)} V${y(v) + r} Q${x},${y(v)} ${x + r},${y(v)} H${x + bw - r} Q${x + bw},${y(v)} ${x + bw},${y(v) + r} V${y(0)} Z" fill="${col}"/>` : ''; };
   let g = '';
   for (const f of [0, .5, 1]) g += `<line x1="${ml}" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}" stroke="var(--sep)" stroke-width="1"/><text x="${ml - 6}" y="${y(top * f) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${esc(compact(top * f))}</text>`;
-  ms.forEach((d, i) => { const x0 = ml + i * gw + gw / 2; g += bar(x0 - bw - 1, d.inc, 'var(--ser1)') + bar(x0 + 1, d.exp, 'var(--ser2)');
-    g += `<text x="${x0}" y="${H - 5}" text-anchor="middle" font-size="11" fill="${d.m === U.month ? 'var(--ink)' : 'var(--ink2)'}" font-weight="${d.m === U.month ? 700 : 400}">${MOIS[+d.m.slice(5) - 1].slice(0, W < 360 ? 3 : 4)}.</text><rect data-i="${i}" x="${ml + i * gw}" y="0" width="${gw}" height="${H}" fill="transparent" style="cursor:pointer"/>`; });
+  ms.forEach((d, i) => { const x0 = ml + i * gw + gw / 2; g += bar(x0 - bw - .5, d.inc, 'var(--ser1)') + bar(x0 + .5, d.exp, 'var(--ser2)');
+    if (W >= 360 || i % 2 === (ms.length - 1) % 2) g += `<text x="${x0}" y="${H - 5}" text-anchor="middle" font-size="10.5" fill="${i === ms.length - 1 ? 'var(--ink)' : 'var(--ink2)'}" font-weight="${i === ms.length - 1 ? 700 : 400}">${MOIS[+d.m.slice(5) - 1].slice(0, 3)}</text>`;
+    g += `<rect data-i="${i}" x="${ml + i * gw}" y="0" width="${gw}" height="${H}" fill="transparent" style="cursor:pointer"/>`; });
   svg.innerHTML = g;
   svg.onpointermove = svg.onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i === undefined) { tip.style.display = 'none'; return; } const d = ms[+i];
     tip.innerHTML = `<b style="text-transform:capitalize">${esc(monthLabel(d.m))}</b><br><span class="dot" style="background:var(--ser1)"></span>Revenus ${money(d.inc)}<br><span class="dot" style="background:var(--ser2)"></span>Dépenses ${money(d.exp)}<br>Solde <b>${money(d.inc - d.exp)}</b>`;
     tip.style.display = 'block'; const x = ml + (+i + .5) * gw; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x - tip.offsetWidth / 2)) + 'px'; tip.style.top = '-6px'; };
   svg.onpointerleave = () => { tip.style.display = 'none'; };
 }
-const evoRO = new ResizeObserver(() => drawEvo()); evoRO.observe(document.body);
+// Solde (en euros) d'un ensemble de comptes à une date donnée
+function balAt(accs, date) { let tot = 0; for (const a of accs) { let b = +a.initial || 0; for (const t of S.txs) { if (t.date > date) continue; if (t.kind === 'income' && t.acc === a.id) b += t.amount; else if (t.kind === 'expense' && t.acc === a.id) b -= t.amount; else if (t.kind === 'transfer') { if (t.acc === a.id) b -= t.amount; if (t.acc2 === a.id) b += t.amount2 ?? t.amount; } } tot += toEur(b, a.cur) ?? 0; } return tot; }
+function drawBal() {
+  const box = $('#bal'); if (!box) return; const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = box.clientWidth, H = box.clientHeight, ml = 44, mr = 10, mb = 22, mt = 14, end = today().slice(0, 7), accs = U.balMode === 'avail' ? availAccs() : S.accounts;
+  const pts = []; for (let k = 11; k >= 0; k--) { const m = shiftMonth(end, -k), [yy, mm] = m.split('-').map(Number), last = k === 0 ? today() : iso(new Date(yy, mm, 0)); pts.push({m, d:last, v:balAt(accs, last)}); }
+  let lo = Math.min(0, ...pts.map(p => p.v)), hi = Math.max(1, ...pts.map(p => p.v)); const pad = (hi - lo) * .12 || 1; hi += pad; if (lo < 0) lo -= pad;
+  const x = i => ml + (W - ml - mr) * i / (pts.length - 1), y = v => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
+  let g = '';
+  for (const f of [0, .5, 1]) { const v = lo + (hi - lo) * f; g += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--sep)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${esc(compact(v))}</text>`; }
+  if (lo < 0) g += `<line x1="${ml}" x2="${W - mr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink3)" stroke-dasharray="3 3"/>`;
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  g += `<path d="${line} L${x(pts.length - 1)},${y(Math.max(lo, 0))} L${x(0)},${y(Math.max(lo, 0))} Z" fill="var(--acc)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach((p, i) => { g += `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === pts.length - 1 ? 5 : 3.5}" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`;
+    if (W >= 360 || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="10.5" fill="${i === pts.length - 1 ? 'var(--ink)' : 'var(--ink2)'}" font-weight="${i === pts.length - 1 ? 700 : 400}">${MOIS[+p.m.slice(5) - 1].slice(0, 3)}</text>`; });
+  const gw = (W - ml - mr) / (pts.length - 1);
+  pts.forEach((p, i) => { g += `<rect data-i="${i}" x="${x(i) - gw / 2}" y="0" width="${gw}" height="${H}" fill="transparent" style="cursor:pointer"/>`; });
+  g += `<line id="balx" x1="0" x2="0" y1="${mt}" y2="${H - mb}" stroke="var(--ink3)" stroke-width="1" style="display:none"/>`;
+  svg.innerHTML = g;
+  svg.onpointermove = svg.onclick = e => { const i = e.target.dataset && e.target.dataset.i, cx = svg.querySelector('#balx'); if (i === undefined) { tip.style.display = 'none'; cx.style.display = 'none'; return; } const p = pts[+i];
+    tip.innerHTML = `${+i === pts.length - 1 ? 'Aujourd\'hui' : 'Fin ' + esc(monthLabel(p.m))}<br><b>${money(p.v)}</b>`; tip.style.display = 'block';
+    cx.setAttribute('x1', x(+i)); cx.setAttribute('x2', x(+i)); cx.style.display = 'block';
+    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x(+i) - tip.offsetWidth / 2)) + 'px'; tip.style.top = '-8px'; };
+  svg.onpointerleave = () => { tip.style.display = 'none'; const cx = svg.querySelector('#balx'); if (cx) cx.style.display = 'none'; };
+}
+function suivi() { const sg = (k, l) => `<button data-act="sub" data-k="${k}" class="${U.sub === k ? 'on' : ''}">${l}</button>`;
+  return `<h1>Suivi</h1><div class="seg subtabs">${sg('accounts', 'Comptes')}${sg('budgets', 'Budgets')}</div>` + (U.sub === 'budgets' ? budgets() : accounts()); }
+function accounts() {
+  const all = S.accounts.reduce((s, a) => s + eurBal(a), 0), av = availAccs().reduce((s, a) => s + eurBal(a), 0), foreign = S.accounts.some(a => a.cur !== 'EUR');
+  const pos = S.accounts.map(a => ({a, v:eurBal(a)})).filter(x => x.v > 0).sort((p, q) => q.v - p.v), totPos = pos.reduce((s, x) => s + x.v, 0);
+  const sg = (k, l) => `<button data-act="balmode" data-k="${k}" class="${U.balMode === k ? 'on' : ''}">${l}</button>`;
+  return `
+  <div class="kpis"><div class="card pad"><div class="delta">Patrimoine total</div><div class="v" style="font-size:22px;font-weight:700">${money(all)}</div></div><button class="card pad tap" data-act="availpick" style="border:0;text-align:left;color:inherit;font:inherit"><div class="delta">Disponible</div><div class="v pos" style="font-size:22px;font-weight:700">${money(av)}</div></button></div>
+  ${foreign ? `<small class="note">Comptes en devise convertis au taux ${S.rates.date ? 'du ' + esc(shortDate(S.rates.date)) : 'saisi'}.</small>` : ''}
+  <h2>Mes comptes</h2><div class="card">${S.accounts.map(a => { const b = balance(a.id), e = toEur(b, a.cur); return `<button class="row plain" data-act="acc" data-id="${esc(a.id)}"><div class="grow"><div class="t1">${esc(a.name)}</div><div class="t2">${esc(a.cur)} · ${a.avail !== false ? 'dans le disponible' : 'hors disponible'}</div></div><span class="num">${b < 0 ? '−' : ''}${money(Math.abs(b), a.cur)}${a.cur !== 'EUR' ? `<div class="t2 num">${e == null ? 'taux inconnu' : '≈ ' + money(e)}</div>` : ''}</span><span class="chev">›</span></button>`; }).join('')}<button class="row plain" data-act="acc"><span class="t1" style="color:var(--acc)">Ajouter un compte</span></button></div>
+  <small class="note">Touche un compte pour le modifier, le fusionner avec un autre ou le supprimer.</small>
+  <h2>Évolution du solde · 12 mois</h2>
+  <div class="card"><div class="pad" style="padding-bottom:0"><div class="seg">${sg('all', 'Tous les comptes')}${sg('avail', 'Disponible')}</div></div><div class="fig" id="bal" style="margin-top:14px"><svg role="img" aria-label="Évolution du solde sur 12 mois"></svg><div class="tip"></div></div><div style="height:12px"></div></div>
+  <h2>Revenus et dépenses · 12 mois</h2>
+  <div class="card"><div class="fig" id="evo" style="margin-top:12px"><svg role="img" aria-label="Revenus et dépenses par mois sur 12 mois"></svg><div class="tip"></div></div><div class="legend2"><span><span class="dot" style="background:var(--ser1)"></span>Revenus</span><span><span class="dot" style="background:var(--ser2)"></span>Dépenses</span></div></div>
+  ${pos.length > 1 ? `<h2>Répartition de l'argent</h2><div class="card">${pos.map(x => `<div class="row plain" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span class="t1">${esc(x.a.name)}</span><span class="num">${money(x.v)} · ${Math.round(x.v / totPos * 100)} %</span></div><div class="meter" style="height:8px;border-radius:4px"><i style="width:${(x.v / totPos * 100).toFixed(1)}%;background:${x.a.avail !== false ? 'var(--acc)' : 'var(--ser2)'}"></i></div></div>`).join('')}</div><div class="legend2" style="padding-top:8px"><span><span class="dot" style="background:var(--acc)"></span>Disponible</span><span><span class="dot" style="background:var(--ser2)"></span>Hors disponible</span></div>` : ''}`;
+}
+const evoRO = new ResizeObserver(() => { drawEvo(); drawBal(); }); evoRO.observe(document.body);
 
 function list() {
   const q = norm(U.q);
-  let tx = q ? S.txs.filter(t => !t.hidden && norm(t.note + ' ' + (cat(t.cat) || {}).name + ' ' + (topOf(t.cat) || {}).name).includes(q)) : inMonth(U.month);
+  let tx = q ? S.txs.filter(t => !t.hidden && norm(t.note + ' ' + (cat(t.cat) || {}).name + ' ' + (topOf(t.cat) || {}).name).includes(q)) : inPeriod();
   if (U.kind !== 'all') tx = tx.filter(t => t.kind === U.kind);
   if (U.fcat) tx = tx.filter(t => { const tp = topOf(t.cat); return tp && tp.id === U.fcat; });
   if (U.facc) tx = tx.filter(t => t.acc === U.facc || t.acc2 === U.facc);
@@ -396,7 +458,7 @@ function list() {
   const kinds = [['all', 'Tout'], ['expense', 'Dépenses'], ['income', 'Revenus'], ['transfer', 'Virements']];
   const catOpts = ['expense', 'income'].map(k => `<optgroup label="${k === 'expense' ? 'Dépenses' : 'Revenus'}">${tops(k).map(c => `<option value="${esc(c.id)}" ${U.fcat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
   const tIn = sum(tx, 'income'), tEx = sum(tx, 'expense');
-  return `<h1>Opérations</h1>${q ? '' : monthBar()}
+  return `<h1>Opérations</h1>${q ? '' : periodBar()}
   <div class="search"><input type="search" id="q" placeholder="Rechercher (toutes périodes)" value="${esc(U.q)}" autocomplete="off"></div>
   <div class="chips">${kinds.map(([k, l]) => `<button class="chip ${U.kind === k ? 'on' : ''}" data-act="kind" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="duo" style="margin-bottom:6px"><select id="fcat" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option>${catOpts}</select><select id="facc" aria-label="Filtrer par compte"><option value="">Tous les comptes</option>${S.accounts.map(a => `<option value="${esc(a.id)}" ${U.facc === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>
@@ -404,22 +466,22 @@ function list() {
   ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · à venir' : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(txRow).join('')}</div>`; }).join('') : '<div class="card"><p class="empty">Aucune opération ne correspond.</p></div>'}`;
 }
 function budgets() {
-  const tx = inMonth(U.month), spent = new Map(byTop(tx, 'expense'));
-  const list = tops('expense'); const totB = list.reduce((s, c) => s + (+S.budgets[c.id] || 0), 0), totS = list.reduce((s, c) => s + (S.budgets[c.id] ? (spent.get(c.id) || 0) : 0), 0);
-  const [y, m] = U.month.split('-').map(Number), dim = new Date(y, m, 0).getDate(), isCur = U.month === today().slice(0, 7), left = isCur ? dim - new Date().getDate() + 1 : 0;
+  const Y = U.per === 'year', f = Y ? 12 : 1, tx = inPeriod(), spent = new Map(byTop(tx, 'expense'));
+  const list = tops('expense'); const totB = list.reduce((s, c) => s + (+S.budgets[c.id] || 0) * f, 0), totS = list.reduce((s, c) => s + (S.budgets[c.id] ? (spent.get(c.id) || 0) : 0), 0);
+  const [y, m] = U.month.split('-').map(Number), dim = new Date(y, m, 0).getDate(), isCur = Y ? String(y) === today().slice(0, 4) : U.month === today().slice(0, 7), left = Y ? 12 - new Date().getMonth() : (isCur ? dim - new Date().getDate() + 1 : 0);
   const pct = totB ? totS / totB : 0;
-  return `<h1>Budgets</h1>${monthBar()}
-  <div class="card hero"><div class="lbl">Reste dans les budgets</div><div class="big" style="${totB - totS < 0 ? 'color:var(--bad)' : ''}">${totB - totS < 0 ? '−' : ''}${money(Math.abs(totB - totS))}</div>
+  return `${periodBar()}
+  <div class="card hero"><div class="lbl">Reste dans les budgets${Y ? ' de l\'année' : ''}</div><div class="big" style="${totB - totS < 0 ? 'color:var(--bad)' : ''}">${totB - totS < 0 ? '−' : ''}${money(Math.abs(totB - totS))}</div>
    <div class="meter" style="height:10px;border-radius:5px"><i style="width:${Math.min(100, pct * 100)}%;background:${pct > 1 ? 'var(--bad)' : pct > .85 ? 'var(--warn)' : 'var(--acc)'}"></i></div>
-   <div class="t2" style="margin-top:8px;white-space:normal">${money(totS)} dépensés sur ${money(totB)} budgétés${isCur && totB - totS > 0 ? ` · soit ${money((totB - totS) / left)} par jour pendant ${left} jour${left > 1 ? 's' : ''}` : ''}</div></div>
-  <h2>Budget mensuel par catégorie</h2><div class="card">${list.map(c => { const b = +S.budgets[c.id] || 0, s = spent.get(c.id) || 0, p = b ? s / b : 0, st = !b ? '' : p > 1 ? `<span class="status" style="color:var(--bad)">▲ Dépassé</span>` : p > .85 ? `<span class="status" style="color:var(--warn)">● Presque atteint</span>` : `<span class="status" style="color:var(--inc)">✓ OK</span>`;
-    return `<div class="row">${badge(c)}<div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2 wrap">${money(s)} dépensés ${st ? '· ' + st : ''}</div>${b ? `<div class="meter"><i style="width:${Math.min(100, p * 100)}%;background:${p > 1 ? 'var(--bad)' : p > .85 ? 'var(--warn)' : esc(c.color)}"></i></div>` : ''}</div><input class="num" style="width:96px;text-align:right" inputmode="decimal" placeholder="—" aria-label="Budget ${esc(c.name)}" data-budget="${esc(c.id)}" value="${b ? String(b).replace('.', ',') : ''}"></div>`; }).join('')}</div>
-  <small class="note">Le budget en euros par mois s'applique à tous les mois. Laisse vide pour ne pas suivre une catégorie.</small>`;
+   <div class="t2" style="margin-top:8px;white-space:normal">${money(totS)} dépensés sur ${money(totB)} budgétés${isCur && totB - totS > 0 ? ` · soit ${money((totB - totS) / left)} par ${Y ? 'mois' : 'jour'} pendant ${left} ${Y ? 'mois' : 'jour' + (left > 1 ? 's' : '')}` : ''}</div></div>
+  <h2>Budget mensuel par catégorie</h2><div class="card">${list.map(c => { const bm = +S.budgets[c.id] || 0, b = bm * f, s = spent.get(c.id) || 0, p = b ? s / b : 0, st = !b ? '' : p > 1 ? `<span class="status" style="color:var(--bad)">▲ Dépassé</span>` : p > .85 ? `<span class="status" style="color:var(--warn)">● Presque atteint</span>` : `<span class="status" style="color:var(--inc)">✓ OK</span>`;
+    return `<div class="row">${badge(c)}<div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2 wrap">${money(s)} dépensés${Y && b ? ' sur ' + money(b) : ''} ${st ? '· ' + st : ''}</div>${b ? `<div class="meter"><i style="width:${Math.min(100, p * 100)}%;background:${p > 1 ? 'var(--bad)' : p > .85 ? 'var(--warn)' : esc(c.color)}"></i></div>` : ''}</div><input class="num" style="width:96px;text-align:right" inputmode="decimal" placeholder="—" aria-label="Budget ${esc(c.name)}" data-budget="${esc(c.id)}" value="${bm ? String(bm).replace('.', ',') : ''}"></div>`; }).join('')}</div>
+  <small class="note">Saisis un budget <b>par mois</b> en euros ; il s'applique à tous les mois${Y ? ' (×12 pour la vue annuelle)' : ''}. Laisse vide pour ne pas suivre une catégorie.</small>`;
 }
 function more() {
   const k = U.setKind;
   return `<h1>Réglages</h1>${banners()}
-  <h2>Comptes</h2><div class="card">${S.accounts.map(a => `<button class="row plain" data-act="acc" data-id="${esc(a.id)}"><div class="grow"><div class="t1">${esc(a.name)}</div><div class="t2">${a.cur} · solde de départ ${money(+a.initial || 0, a.cur)}</div></div><span class="num">${money(balance(a.id), a.cur)}</span><span class="chev">›</span></button>`).join('')}<button class="row plain" data-act="acc"><span class="t1" style="color:var(--acc)">Ajouter un compte</span></button></div>
+  <h2>Comptes</h2><div class="card"><button class="row plain" data-goto="accounts"><div class="grow"><div class="t1">Gérer les comptes</div><div class="t2">${S.accounts.length} compte${S.accounts.length > 1 ? 's' : ''} · dans l'onglet Comptes</div></div><span class="chev">›</span></button></div>
   <h2>Catégories</h2><div class="pad" style="padding:0 0 8px"><div class="seg"><button data-act="setkind" data-k="expense" class="${k === 'expense' ? 'on' : ''}">Dépenses</button><button data-act="setkind" data-k="income" class="${k === 'income' ? 'on' : ''}">Revenus</button></div></div>
   <div class="card">${tops(k).map(c => `<button class="row" data-act="cat" data-id="${esc(c.id)}">${badge(c)}<div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2">${subsOf(c.id).map(s => esc(s.name)).join(' · ') || 'Aucune sous-catégorie'}</div></div><span class="chev">›</span></button>`).join('')}<button class="row plain" data-act="cat"><span class="t1" style="color:var(--acc)">Ajouter une catégorie</span></button></div>
   <h2>Opérations récurrentes</h2><div class="card">${S.recs.length ? S.recs.map(r => `<div class="row">${badge(topOf(r.cat))}<div class="grow"><div class="t1">${esc(r.note || (cat(r.cat) || {}).name || 'Virement')}</div><div class="t2">${{w:'Chaque semaine', m:'Chaque mois', y:'Chaque année'}[r.freq]} · prochaine le ${esc(shortDate(r.next))}</div></div><span class="num ${r.kind === 'income' ? 'pos' : ''}">${money(r.amount)}</span><button class="link" style="color:var(--bad)" data-act="delrec" data-id="${esc(r.id)}" aria-label="Arrêter">Arrêter</button></div>`).join('') : '<p class="empty">Aucune. Coche « Se répète » en ajoutant une opération.</p>'}</div>
@@ -510,12 +572,13 @@ function accForm(id) {
   openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>${id ? 'Compte' : 'Nouveau compte'}</b><span style="width:60px"></span></div>
   <div class="field"><label for="aname">Nom</label><input id="aname" value="${esc(a.name)}" placeholder="ex. Compte courant Spuerkess"></div>
   <div class="field"><label for="acur">Devise du compte</label><select id="acur" ${used ? 'disabled' : ''}>${curOpts(a.cur || 'EUR')}</select>${used ? '<small class="note" style="margin:0 4px">La devise ne peut plus changer : des opérations utilisent ce compte.</small>' : ''}</div>
+  <label class="card pad" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="aavail" ${a.avail !== false && !(id == null && false) ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>Compter dans le solde <b>disponible</b> (décoche pour un compte épargne)</span></label>
   <div class="field"><label for="ainit">Solde de départ</label><input id="ainit" inputmode="decimal" value="${esc(String(a.initial || 0).replace('.', ','))}"></div>
   <small class="note" style="margin:8px 4px">Le solde affiché = solde de départ + revenus − dépenses ± virements.</small>
   <div style="margin-top:18px"><button class="btn" id="asave">Enregistrer</button></div>
   ${id && used ? (() => { const others = S.accounts.filter(x => x.id !== id && x.cur === a.cur); return `<h2>Fusionner</h2><div class="card pad"><p class="t2" style="white-space:normal;margin:0 0 10px">Déplace toutes les opérations de « ${esc(a.name)} » et son solde de départ vers un autre compte en ${esc(a.cur)}, puis supprime « ${esc(a.name)} ».</p>${others.length ? `<select id="amerge"><option value="">Choisir le compte qui reste…</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(money(balance(x.id), x.cur))})</option>`).join('')}</select><button class="btn ghost" id="amergego" style="margin-top:10px">Fusionner</button>` : `<p class="t2" style="margin:0">Aucun autre compte en ${esc(a.cur)}.</p>`}</div>`; })() : ''}
   ${id ? `<div style="margin-top:12px"><button class="btn danger" id="adel">${used ? `Supprimer le compte et ses ${S.txs.filter(t => t.acc === id || t.acc2 === id).length} opérations` : 'Supprimer le compte'}</button></div>` : ''}`);
-  $('#asave').onclick = () => { const n = $('#aname').value.trim(); if (!n) { toast('Donne un nom'); return; } const init = parseNum($('#ainit').value) || 0, cur = $('#acur').value; if (id) Object.assign(a, {name:n, initial:init, cur}); else S.accounts.push({id:uid(), name:n, initial:init, cur}); if (cur !== 'EUR' && !rate(cur)) fetchRates().then(ok => { render(); if (!ok) toast(`Pense à saisir le taux ${cur} dans Réglages`); }); save(); closeSheet(); render(); };
+  $('#asave').onclick = () => { const n = $('#aname').value.trim(); if (!n) { toast('Donne un nom'); return; } const init = parseNum($('#ainit').value) || 0, cur = $('#acur').value, avail = $('#aavail').checked; if (id) Object.assign(a, {name:n, initial:init, cur, avail}); else S.accounts.push({id:uid(), name:n, initial:init, cur, avail}); if (cur !== 'EUR' && !rate(cur)) fetchRates().then(ok => { render(); if (!ok) toast(`Pense à saisir le taux ${cur} dans Réglages`); }); save(); closeSheet(); render(); };
   if (id) $('#adel').onclick = () => { const go = () => { S.txs = S.txs.filter(t => t.acc !== id && t.acc2 !== id); S.recs = S.recs.filter(r => r.acc !== id && r.acc2 !== id); S.accounts = S.accounts.filter(x => x.id !== id); if (!S.accounts.length) S.accounts.push({id:uid(), name:'Compte courant', initial:0, cur:'EUR'}); if (S.lastAcc === id) S.lastAcc = null; save(); closeSheet(); render(); toast('Compte supprimé'); };
     if (used) ask(`Supprimer « ${a.name} » et toutes ses opérations ? Les virements avec d'autres comptes seront aussi supprimés. Pour garder les opérations, utilise plutôt « Fusionner ».`, 'Supprimer', go); else go(); };
   const mg = $('#amergego'); if (mg) mg.onclick = () => { const to = $('#amerge').value; if (!to) { toast('Choisis le compte qui reste'); return; } const b = S.accounts.find(x => x.id === to);
@@ -836,12 +899,16 @@ function exportCSV() {
 
 /* ---------- Événements ---------- */
 document.addEventListener('click', e => {
-  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { U.tab = tab.dataset.tab || tab.dataset.goto; U.open = null; render(); scrollTo(0, 0); return; }
+  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; U.open = null; render(); scrollTo(0, 0); return; }
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
   if (sheet.contains(b) && F && ['fkind', 'fpick', 'fsub'].includes(a)) readForm();
   switch (a) {
-    case 'prev': U.month = shiftMonth(U.month, -1); U.open = null; render(); break;
-    case 'next': U.month = shiftMonth(U.month, 1); U.open = null; render(); break;
+    case 'prev': U.month = shiftMonth(U.month, U.per === 'year' ? -12 : -1); U.open = null; render(); break;
+    case 'next': U.month = shiftMonth(U.month, U.per === 'year' ? 12 : 1); U.open = null; render(); break;
+    case 'sub': U.sub = b.dataset.k; render(); scrollTo(0, 0); break;
+    case 'per': U.per = b.dataset.k; U.open = null; render(); break;
+    case 'balmode': U.balMode = b.dataset.k; render(); break;
+    case 'availpick': availSheet(); break;
     case 'brk': U.brk = b.dataset.k; U.open = null; render(); break;
     case 'toggle': U.open = U.open === id ? null : id; render(); break;
     case 'kind': U.kind = b.dataset.k; render(); break;
