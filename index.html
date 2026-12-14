@@ -119,6 +119,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .link{border:0;background:none;color:var(--acc);font:inherit;font-size:15px;padding:8px 4px;min-height:44px}
 .banner{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;display:flex;gap:10px;align-items:center}
 .banner p{margin:0;flex:1}
+.bbtns{display:flex;flex-direction:column;align-items:flex-end;flex:none}.bbtns .link{min-height:36px;padding:4px}
+.stat{width:28px;height:28px;border-radius:14px;display:grid;place-items:center;flex:none;font-weight:700;font-size:15px;background:var(--fill);color:var(--ink2)}
+.stat.ok{background:#34c75926;color:var(--inc)}.stat.ko{background:#ff950026;color:var(--warn)}
+select.inl{width:auto;min-height:36px;border:0;background:var(--fill);border-radius:8px;padding:4px 8px;font:inherit;font-size:15px;color:var(--ink)}
+ol.steps{margin:0;padding-left:22px;line-height:1.5}ol.steps li{margin:4px 0}
 .empty{padding:28px 16px;text-align:center;color:var(--ink2);font-size:15px}
 /* Tab bar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
@@ -188,7 +193,7 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.6.0', APP_DATE = '14/12/2026';
+const APP_VERSION = '1.6.1', APP_DATE = '14/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -240,7 +245,7 @@ const DEF = {
   ]
 };
 function freshState(withDemo) {
-  const st = {v:1, rates:{date:null, src:'', r:{}, m:{}}, accounts:[], cats:[], txs:[], recs:[], budgets:{}, rules:[], importMaps:{}, lastBackup:null, lastAcc:null, demo:!!withDemo};
+  const st = {v:1, rates:{date:null, src:'', r:{}, m:{}}, accounts:[], cats:[], txs:[], recs:[], budgets:{}, rules:[], importMaps:{}, lastBackup:null, lastAcc:null, demo:!!withDemo, created:Date.now(), chg:0, bkEvery:7};
   for (const kind of ['expense', 'income']) for (const [name, color, subs] of DEF[kind]) {
     const id = uid(); st.cats.push({id, name, kind, color, parent:null, abbr:ABBR[name] || initials(name)});
     for (const s of subs) st.cats.push({id:uid(), name:s, kind, color, parent:id});
@@ -288,13 +293,13 @@ let S, storageOk = true;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { storageOk = false; }
 const firstRun = !S || !S.cats;
 if (firstRun) S = freshState(true);
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; } }
+function save(quiet) { if (!quiet) S.chg = (S.chg || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; } }
 
 /* ---------- Devises ---------- */
 const CURS = ['EUR','USD','GBP','CHF','JPY','CAD','AUD','NZD','SEK','NOK','DKK','ISK','PLN','CZK','HUF','RON','BGN','TRY','CNY','HKD','SGD','KRW','INR','IDR','THB','MYR','PHP','ILS','BRL','MXN','ZAR','MAD','TND','AED'];
 const CUR_NAMES = {EUR:'euro',USD:'dollar américain',GBP:'livre sterling',CHF:'franc suisse',JPY:'yen',CAD:'dollar canadien',AUD:'dollar australien',NZD:'dollar néo-zélandais',SEK:'couronne suédoise',NOK:'couronne norvégienne',DKK:'couronne danoise',ISK:'couronne islandaise',PLN:'zloty',CZK:'couronne tchèque',HUF:'forint',RON:'leu roumain',BGN:'lev bulgare',TRY:'livre turque',CNY:'yuan',HKD:'dollar de Hong Kong',SGD:'dollar de Singapour',KRW:'won',INR:'roupie indienne',IDR:'roupie indonésienne',THB:'baht',MYR:'ringgit',PHP:'peso philippin',ILS:'shekel',BRL:'réal',MXN:'peso mexicain',ZAR:'rand',MAD:'dirham marocain',TND:'dinar tunisien',AED:'dirham des Émirats'};
 function freezeEur() { let n = 0; for (const t of S.txs) if (t.eur == null) { const e = toEur(t.amount, accCur(t.acc)); if (e != null) { t.eur = e; n++; } } return n; }
-function migrate() { S.rates = S.rates || {date:null, src:'', r:{}, m:{}}; S.rates.r = S.rates.r || {}; S.rates.m = S.rates.m || {}; for (const a of S.accounts) { a.cur = a.cur || 'EUR'; if (a.avail === undefined) a.avail = !/pargne|livret|saving|invest|bourse|\bpea\b|assurance/i.test(a.name); } }
+function migrate() { if (S.chg === undefined) S.chg = S.lastBackup ? 0 : 1; if (S.bkEvery === undefined) S.bkEvery = 7; S.rates = S.rates || {date:null, src:'', r:{}, m:{}}; S.rates.r = S.rates.r || {}; S.rates.m = S.rates.m || {}; for (const a of S.accounts) { a.cur = a.cur || 'EUR'; if (a.avail === undefined) a.avail = !/pargne|livret|saving|invest|bourse|\bpea\b|assurance/i.test(a.name); } }
 const accCur = id => (S.accounts.find(a => a.id === id) || {}).cur || 'EUR';
 const rate = c => c === 'EUR' ? 1 : S.rates.r[c];
 const toEur = (n, c) => { const r = rate(c); return r ? r2(n / r) : null; };
@@ -306,7 +311,7 @@ async function fetchRates() {
   const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
   for (const u of urls) { try { const r = await fetch(u, {cache:'no-store'}); if (!r.ok) continue; const j = await r.json(); if (!j || !j.rates) continue;
     for (const [k, v] of Object.entries(j.rates)) if (v > 0) { S.rates.r[k] = v; delete S.rates.m[k]; }
-    freezeEur(); S.rates.date = j.date || today(); S.rates.src = 'Frankfurter (taux de référence BCE)'; S.rates.fetched = Date.now(); save(); return true; } catch (e) {} }
+    freezeEur(); S.rates.date = j.date || today(); S.rates.src = 'Frankfurter (taux de référence BCE)'; S.rates.fetched = Date.now(); save(true); return true; } catch (e) {} }
   return false;
 }
 const curOpts = sel => CURS.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c} · ${esc(CUR_NAMES[c] || c)}</option>`).join('');
@@ -380,12 +385,37 @@ function availSheet() {
   <div class="card">${S.accounts.map(a => `<label class="row plain"><input type="checkbox" data-avail="${esc(a.id)}" ${a.avail !== false ? 'checked' : ''} style="width:24px;min-height:0;flex:none"><div class="grow t1">${esc(a.name)}</div><span class="num">${money(balance(a.id), a.cur)}</span></label>`).join('')}</div>`);
   sheet.querySelectorAll('[data-avail]').forEach(c => c.onchange = () => { const a = S.accounts.find(x => x.id === c.dataset.avail); a.avail = c.checked; save(); render(); });
 }
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+// Rappel de sauvegarde : modifications depuis la dernière sauvegarde et délai dépassé (3 jours max si jamais sauvegardé)
+function backupDue() {
+  if (S.demo || !S.bkEvery || !(S.chg > 0) || !S.txs.some(t => !t.hidden)) return false;
+  if (S.bkSnooze && Date.now() < S.bkSnooze) return false;
+  const days = (Date.now() - (S.lastBackup || S.created || 0)) / 864e5;
+  return days >= (S.lastBackup ? S.bkEvery : Math.min(3, S.bkEvery)) || S.chg >= 50;
+}
+// Demande à iOS / Android de ne pas effacer les données automatiquement
+async function askPersist() {
+  try { if (!navigator.storage || !navigator.storage.persisted) { U.persist = 'na'; return; }
+    let ok = await navigator.storage.persisted(); if (!ok && navigator.storage.persist) ok = await navigator.storage.persist(); U.persist = ok;
+  } catch (e) { U.persist = 'na'; }
+  if (U.tab === 'more') render();
+}
+function installSheet() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), and = /Android/.test(navigator.userAgent);
+  const iosSteps = `<ol class="steps"><li>Ouvre cette page dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li><li>Ouvre ensuite l'app <b>depuis la nouvelle icône</b>.</li></ol>`;
+  const andSteps = `<ol class="steps"><li>Ouvre cette page dans <b>Chrome</b>.</li><li>Touche le menu <b>⋮</b> en haut à droite.</li><li>Choisis <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</li><li>Ouvre ensuite l'app <b>depuis la nouvelle icône</b>.</li></ol>`;
+  openSheet(`<div class="sheethead"><span style="width:60px"></span><b>Installer l'app</b><button class="link" data-act="close" style="font-weight:600">OK</button></div>
+  ${and && !ios ? '' : `<h2>Sur iPhone</h2><div class="card pad">${iosSteps}</div>`}${ios ? '' : `<h2>Sur Android</h2><div class="card pad">${andSteps}</div>`}
+  <small class="note">Si l'app est déjà installée sur ton écran d'accueil, ferme simplement cet onglet : tes vraies données sont dans l'app. L'app installée et l'onglet du navigateur ont chacun leur propre espace de données.</small>`);
+}
 function banners() {
   let h = '';
   if (U.newVer) h += `<div class="banner"><p>Nouvelle version <b>${esc(U.newVer)}</b> disponible.</p><button class="link" data-act="reload">Mettre à jour</button></div>`;
   if (!storageOk) h += `<div class="banner"><p><b>Stockage indisponible.</b> Ici, les données ne seront pas gardées. Ouvre l'app depuis l'écran d'accueil de ton iPhone.</p></div>`;
   if (S.demo) h += `<div class="banner"><p>Ce sont des <b>données d'exemple</b> pour te montrer l'app.</p><button class="link" data-act="cleardemo">Commencer à zéro</button></div>`;
-  else if (S.txs.length > 10 && (!S.lastBackup || (Date.now() - S.lastBackup) > 30 * 864e5)) h += `<div class="banner"><p>Pense à faire une <b>sauvegarde</b> : tes données ne sont que sur cet appareil.</p><button class="link" data-act="export">Sauvegarder</button></div>`;
+  else if (backupDue()) { const d = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / 864e5) : null;
+    h += `<div class="banner warnb"><p>💾 ${d === null ? 'Tu n\'as encore <b>jamais sauvegardé</b> tes données.' : `Dernière <b>sauvegarde</b> il y a ${d} jour${d > 1 ? 's' : ''}.`} ${S.chg > 1 ? `${S.chg} modifications depuis.` : ''} Elles ne sont que sur ce téléphone.</p><div class="bbtns"><button class="link" data-act="export" style="font-weight:600">Sauvegarder</button><button class="link" data-act="bksnooze" style="color:var(--ink2)">Plus tard</button></div></div>`; }
+  if (storageOk && !isStandalone() && !(P.tabOk > Date.now())) h += `<div class="banner warnb"><p>⚠️ Tu utilises Mes finances <b>dans un onglet du navigateur</b>. Les données ici sont séparées de l'app installée et moins protégées.</p><div class="bbtns"><button class="link" data-act="howinstall" style="font-weight:600">Installer</button><button class="link" data-act="tabok" style="color:var(--ink2)">Compris</button></div></div>`;
   return h;
 }
 function home() {
@@ -523,10 +553,17 @@ function more() {
    <button class="row plain" data-act="mmb"><div class="grow"><div class="t1" style="color:var(--acc)">Importer depuis l'ancienne app</div><div class="t2">Fichier .mmbackup de « Gestion des dépenses et budget »</div></div><span class="chev">›</span></button>
    ${S.txs.some(t => t.imp && String(t.imp).startsWith('mmb')) ? '<button class="row plain" data-act="undommb"><div class="t1 grow" style="color:var(--bad)">Annuler l\'import de l\'ancienne app</div></button>' : ''}
    <button class="row plain" data-act="rules"><div class="grow"><div class="t1">Règles de classement automatique</div><div class="t2">${S.rules.length} règle${S.rules.length > 1 ? 's' : ''} apprise${S.rules.length > 1 ? 's' : ''}</div></div><span class="chev">›</span></button></div>
-  <h2>Sauvegarde</h2><div class="card"><button class="row plain" data-act="export"><div class="grow"><div class="t1" style="color:var(--acc)">Exporter une sauvegarde</div><div class="t2">${S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleDateString('fr-FR') : 'Jamais sauvegardé'}</div></div></button>
+  <h2>Sauvegarde et sécurité</h2><div class="card"><button class="row plain" data-act="export"><div class="grow"><div class="t1" style="color:var(--acc)">Exporter une sauvegarde</div><div class="t2">${S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleDateString('fr-FR') + (S.chg > 0 ? ` · ${S.chg} modification${S.chg > 1 ? 's' : ''} depuis` : ' · à jour') : 'Jamais sauvegardé'}</div></div></button>
    <button class="row plain" data-act="restore"><div class="t1 grow" style="color:var(--acc)">Restaurer une sauvegarde</div></button>
-   <button class="row plain" data-act="csvout"><div class="t1 grow" style="color:var(--acc)">Exporter les opérations (CSV, pour Excel)</div></button></div>
-  <small class="note">Tes données restent uniquement sur cet iPhone. Elles ne sont envoyées nulle part. Exporte une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive).</small>
+   <button class="row plain" data-act="csvout"><div class="t1 grow" style="color:var(--acc)">Exporter les opérations (CSV, pour Excel)</div></button>
+   <label class="row plain"><div class="grow t1">Rappel de sauvegarde</div><select id="bkevery" class="inl" aria-label="Fréquence du rappel de sauvegarde">${[[7, '7 jours'], [14, '14 jours'], [30, '30 jours'], [0, 'Jamais']].map(([v, l]) => `<option value="${v}" ${(S.bkEvery ?? 7) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  <div class="card" style="margin-top:12px">
+   ${isStandalone() ? `<div class="row plain"><span class="stat ok">✓</span><div class="grow"><div class="t1">App installée</div><div class="t2 wrap">Ouverte depuis l'écran d'accueil</div></div></div>` : `<button class="row plain" data-act="howinstall"><span class="stat ko">!</span><div class="grow"><div class="t1">Ouverte dans un onglet</div><div class="t2 wrap">Installe l'app sur l'écran d'accueil</div></div><span class="chev">›</span></button>`}
+   ${U.persist === true ? `<div class="row plain"><span class="stat ok">✓</span><div class="grow"><div class="t1">Stockage protégé</div><div class="t2 wrap">Le système ne l'efface pas automatiquement</div></div></div>`
+     : U.persist === false ? `<button class="row plain" data-act="persist"><span class="stat ko">!</span><div class="grow"><div class="t1">Stockage non protégé</div><div class="t2 wrap">Le système pourrait l'effacer si le téléphone manque de place. Touche pour redemander.</div></div></button>`
+     : U.persist === 'na' ? `<div class="row plain"><span class="stat">–</span><div class="grow"><div class="t1">Protection du stockage</div><div class="t2 wrap">Non prise en charge par ce navigateur</div></div></div>`
+     : `<div class="row plain"><span class="stat">…</span><div class="grow"><div class="t1">Protection du stockage</div><div class="t2">Vérification…</div></div></div>`}</div>
+  <small class="note">Tes données restent uniquement sur cet appareil et ne sont envoyées nulle part. La meilleure protection est une sauvegarde régulière : touche « Exporter », puis <b>Enregistrer dans Fichiers → iCloud Drive</b>. Ne supprime pas l'icône de l'app sans avoir sauvegardé.</small>
   <h2>Aide</h2><div class="card"><button class="row plain" data-act="tour"><div class="grow"><div class="t1">Revoir le tutoriel</div><div class="t2">Visite guidée des onglets</div></div><span class="chev">›</span></button><button class="row plain" data-act="news"><div class="grow"><div class="t1">Nouveautés</div><div class="t2">Ce qui a changé à chaque version</div></div><span class="chev">›</span></button></div>
   <h2>Zone sensible</h2><div class="card"><button class="row plain" data-act="wipe"><div class="t1 grow" style="color:var(--bad)">Effacer toutes les données</div></button></div>
   <p style="text-align:center;color:var(--ink3);font-size:13px;margin:28px 0 8px">Mes finances · version ${APP_VERSION} du ${APP_DATE}<br><button class="link" data-act="checkver" style="font-size:13px;min-height:36px">Rechercher une mise à jour</button></p>`;
@@ -919,7 +956,7 @@ async function shareFile(name, type, content) {
   try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:name}); return true; } } catch (e) { if (e.name === 'AbortError') return false; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true; } catch (e) { toast('Export impossible ici'); return false; }
 }
-async function exportJSON() { const ok = await shareFile(`finances-sauvegarde-${today()}.json`, 'application/json', JSON.stringify(S, null, 1)); if (ok) { S.lastBackup = Date.now(); save(); render(); toast('Sauvegarde exportée'); } }
+async function exportJSON() { const ok = await shareFile(`finances-sauvegarde-${today()}.json`, 'application/json', JSON.stringify(S, null, 1)); if (ok) { S.lastBackup = Date.now(); S.chg = 0; S.bkSnooze = 0; save(true); render(); toast('Sauvegarde exportée'); } }
 function exportCSV() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [['Date', 'Type', 'Montant', 'Devise', 'Montant EUR', 'Montant payé', 'Devise payée', 'Catégorie', 'Sous-catégorie', 'Compte', 'Libellé'].join(';')];
@@ -934,6 +971,11 @@ let P = {}; try { P = JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e)
 const saveP = () => { try { localStorage.setItem(UIKEY, JSON.stringify(P)); } catch (e) {} };
 // Nouveautés de chaque version : [emoji, titre, explication]
 const CHANGELOG = [
+  ['1.6.1', '14/12/2026', [
+    ['🛡️', 'Stockage protégé', "L'app demande au système de protéger ses données contre l'effacement automatique."],
+    ['💾', 'Rappel de sauvegarde', "S'il y a eu des modifications, un bandeau propose de sauvegarder tous les 7 jours (réglable). Choisis « Enregistrer dans Fichiers » → iCloud Drive."],
+    ['📱', 'Onglet ou app ?', "Un avertissement s'affiche si l'app est ouverte dans un onglet du navigateur au lieu de l'icône de l'écran d'accueil."],
+    ['🔍', 'État de la sécurité', "Réglages → Sauvegarde et sécurité montre la dernière sauvegarde et l'état de la protection."]]],
   ['1.6.0', '14/12/2026', [
     ['🔎', 'Sous-catégories cliquables', "Sur l'Accueil, touche une catégorie puis une sous-catégorie : tu arrives directement sur ses opérations. Le bouton ‹ Accueil te ramène où tu étais."],
     ['🗂️', 'Filtre par sous-catégorie', "Dans Opérations, le filtre des catégories propose aussi les sous-catégories."],
@@ -1014,6 +1056,10 @@ document.addEventListener('click', e => {
     case 'back': { const y = U.back ? U.back.y : 0; U.back = null; U.fcat = ''; U.kind = 'all'; U.tab = 'home'; render(); scrollTo(0, y); break; }
     case 'clrcat': U.fcat = ''; render(); break;
     case 'tour': startTour(); break;
+    case 'bksnooze': S.bkSnooze = Date.now() + 864e5; save(true); render(); toast('Rappel demain'); break;
+    case 'tabok': P.tabOk = Date.now() + 7 * 864e5; saveP(); render(); break;
+    case 'howinstall': installSheet(); break;
+    case 'persist': U.persist = null; render(); askPersist().then(() => { render(); toast(U.persist === true ? 'Stockage protégé' : 'iOS a refusé pour le moment'); }); break;
     case 'news': whatsNew(true); break;
     case 'sub': U.sub = b.dataset.k; render(); scrollTo(0, 0); break;
     case 'per': U.per = b.dataset.k; U.open = null; render(); break;
@@ -1055,12 +1101,13 @@ document.addEventListener('change', e => {
   if (F && sheet.contains(t) && ['fcur', 'facc1', 'facc2'].includes(t.id)) { const was = F.cur === accCur(F.acc); readForm(); if (t.id === 'facc1' && was) F.cur = accCur(F.acc); F.deb = ''; F.amt2 = ''; drawForm(); return; }
   if (t.id === 'fcat') { U.fcat = t.value; render(); }
   if (t.id === 'facc') { U.facc = t.value; render(); }
+  if (t.id === 'bkevery') { S.bkEvery = +t.value; save(true); render(); }
   if (t.dataset && t.dataset.budget) { const v = parseNum(t.value); if (v > 0) S.budgets[t.dataset.budget] = Math.round(v * 100) / 100; else delete S.budgets[t.dataset.budget]; save(); render(); }
 });
 $('#fileCsv').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { startImport(await readFileText(f)); } catch (err) { toast('Lecture impossible'); } });
 $('#fileMmb').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await startMmb(f); } catch (err) { toast(err.message || 'Lecture impossible'); } });
 $('#fileJson').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (!d.cats || !d.txs) throw 0; ask(`Remplacer les données actuelles par cette sauvegarde (${d.txs.length} opérations) ?`, 'Restaurer', () => { S = d; migrate(); save(); render(); toast('Sauvegarde restaurée'); }); } catch (err) { toast('Fichier de sauvegarde invalide'); } });
+  try { const d = JSON.parse(await f.text()); if (!d.cats || !d.txs) throw 0; ask(`Remplacer les données actuelles par cette sauvegarde (${d.txs.length} opérations) ?`, 'Restaurer', () => { S = d; migrate(); S.chg = 0; save(true); render(); toast('Sauvegarde restaurée'); }); } catch (err) { toast('Fichier de sauvegarde invalide'); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('open')) { popAct(tourI >= 0 ? 'skip' : 'ok'); return; } if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); });
 
 if (!storageOk) S.demo = S.demo;
@@ -1077,7 +1124,7 @@ setTimeout(() => checkVersion(false), 800);
 if (firstRun) setTimeout(startTour, 400);
 else if (!P.seen || vnum(P.seen) < vnum(APP_VERSION)) setTimeout(() => whatsNew(false), 400);
 const nGen = runRecurring();
-if (usedCurs().length && S.rates.date !== today() && navigator.onLine !== false) fetchRates().then(ok => ok && render()); save(); render(); if (nGen) toast(`${nGen} opération${nGen > 1 ? 's' : ''} récurrente${nGen > 1 ? 's' : ''} ajoutée${nGen > 1 ? 's' : ''}`);
+if (usedCurs().length && S.rates.date !== today() && navigator.onLine !== false) fetchRates().then(ok => ok && render()); save(true); render(); askPersist(); if (nGen) toast(`${nGen} opération${nGen > 1 ? 's' : ''} récurrente${nGen > 1 ? 's' : ''} ajoutée${nGen > 1 ? 's' : ''}`);
 }
 </script>
 </body>
