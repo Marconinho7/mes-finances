@@ -236,7 +236,7 @@ body.selmode nav.tabs{visibility:hidden}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.7.0', APP_DATE = '15/12/2026';
+const APP_VERSION = '1.7.1', APP_DATE = '15/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -491,7 +491,7 @@ function home() {
   <div class="card"><div class="pad" style="padding-bottom:0"><div class="seg"><button data-act="brk" data-k="expense" class="${U.brk === 'expense' ? 'on' : ''}">Dépenses</button><button data-act="brk" data-k="income" class="${U.brk === 'income' ? 'on' : ''}">Revenus</button></div></div>
    ${tot > 0 ? `<div class="donutwrap"><svg viewBox="0 0 150 150" role="img" aria-label="Répartition des ${U.brk === 'expense' ? 'dépenses' : 'revenus'} par catégorie">${arcs}<text x="75" y="72" text-anchor="middle" font-size="11" fill="var(--ink2)">Total</text><text x="75" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${esc(compact(tot))}</text></svg><div class="leg">${legend}</div></div>${rows}` : `<p class="empty">Aucun${U.brk === 'expense' ? 'e dépense' : ' revenu'} ${Y ? 'cette année' : 'ce mois-ci'}.</p>`}</div>
   <small class="note">Touche une catégorie pour voir ses sous-catégories, puis une sous-catégorie pour voir ses opérations.</small>
-  <h2>Dernières opérations</h2><div class="card">${recent.length ? recent.map(txRow).join('') : '<p class="empty">Rien pour l\'instant. Touche + pour ajouter une opération.</p>'}</div>
+  <h2>Dernières opérations</h2><div class="card">${recent.length ? recent.map(t => txRow(t)).join('') : '<p class="empty">Rien pour l\'instant. Touche + pour ajouter une opération.</p>'}</div>
   ${recent.length ? '<button class="link" data-goto="list">Tout voir ›</button>' : ''}`;
 }
 function drawEvo() {
@@ -711,14 +711,32 @@ function dragTick() {
 function cancelDrag() { const d = DR; if (!d) return null; DR = null; cancelAnimationFrame(d.raf); document.body.classList.remove('dragging'); for (const r of d.rows) { r.classList.remove('lift', 'shifting'); r.style.transform = ''; } return d; }
 addEventListener('pointerdown', startDrag);
 addEventListener('pointermove', e => { if (DR && e.pointerId === DR.id) { DR.y = e.clientY; e.preventDefault(); } }, {passive:false});
-addEventListener('pointerup', e => { if (!DR || e.pointerId !== DR.id) return; const d = cancelDrag(); if (d.to !== d.from && DROP[d.sort]) DROP[d.sort](d.from, d.to); });
+addEventListener('pointerup', e => { if (!DR || e.pointerId !== DR.id) return; const d = cancelDrag(); if (d.to !== d.from && DROP[d.sort]) DROP[d.sort](d.from, d.to); kbFix(); });
 addEventListener('pointercancel', e => { if (DR && e.pointerId === DR.id) cancelDrag(); });
 document.addEventListener('touchmove', e => { if (DR) e.preventDefault(); }, {passive:false});
 
 /* ---------- Feuilles modales ---------- */
 const scrim = $('#scrim'), sheet = $('#sheet');
 function openSheet(html) { sheet.innerHTML = '<div class="grab"></div>' + html; scrim.classList.add('open'); sheet.scrollTop = 0; document.body.style.overflow = 'hidden'; syncGuard(); }
-function closeSheet() { scrim.classList.remove('open'); sheet.innerHTML = ''; document.body.style.overflow = ''; PK = null; syncGuard(); }
+/* ---------- iPhone : clavier et barre d'onglets ----------
+   Sur iPhone (app installée, iOS 26 surtout), quand le clavier se ferme, iOS ne remet pas toujours l'écran en place :
+   visualViewport.offsetTop reste décalé et la barre d'onglets (position: fixed en bas) reste au milieu de l'écran
+   jusqu'au prochain défilement (forums développeurs Apple, fil 800154 ; WebKit, bugs 297779 et 254861).
+   Parade : 1) fermer proprement le clavier (blur) avant de retirer un champ de l'écran ;
+            2) une fois le clavier fermé, faire recalculer l'écran par iOS (défilement d'un pixel aller-retour + nouvelle mise en page de la barre). */
+const isField = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+function dropFocus() { const a = document.activeElement; if (isField(a)) a.blur(); }
+function fixViewport() {
+  if (DR || isField(document.activeElement)) return; // clavier encore ouvert, ou glisser-déposer en cours
+  const se = document.scrollingElement || document.documentElement, y = se.scrollTop;
+  se.scrollTop = y > 0 ? y - 1 : y + 1; se.scrollTop = y;
+  for (const el of document.querySelectorAll('#tabs, #selbar')) { const d = el.style.display; el.style.display = 'none'; void el.offsetHeight; el.style.display = d; }
+}
+let kbT = null;
+function kbFix() { clearTimeout(kbT); kbT = setTimeout(fixViewport, 350); }
+document.addEventListener('focusout', kbFix);
+if (window.visualViewport) visualViewport.addEventListener('resize', kbFix);
+function closeSheet() { dropFocus(); scrim.classList.remove('open'); sheet.innerHTML = ''; document.body.style.overflow = ''; PK = null; syncGuard(); }
 scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
 function toast(m, undo) { const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? '<button data-act="undo">Annuler</button>' : ''}`; toast.undo = undo || null; t.style.display = 'flex'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; toast.undo = null; }, undo ? 6000 : 2200); }
 function ask(msg, ok, fn) { openSheet(`<div class="sheethead"><span></span><b>Confirmer</b><button class="link" data-act="close">Annuler</button></div><p style="margin:12px 4px 20px">${esc(msg)}</p><button class="btn" style="background:var(--bad)" id="okask">${esc(ok)}</button>`); $('#okask').onclick = () => { closeSheet(); fn(); }; }
@@ -1261,6 +1279,9 @@ let P = {}; try { P = JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e)
 const saveP = () => { try { localStorage.setItem(UIKEY, JSON.stringify(P)); } catch (e) {} };
 // Nouveautés de chaque version : [emoji, titre, explication]
 const CHANGELOG = [
+  ['1.7.1', '15/12/2026', [
+    ['🏠', 'Accueil corrigé', "Les dernières opérations ne s'affichent plus avec des cases à cocher : les toucher ouvre de nouveau l'opération pour la corriger."],
+    ['📱', 'Barre d\'onglets à sa place', "Sur iPhone, après la fermeture du clavier, la barre d'onglets ne reste plus bloquée au milieu de l'écran."]]],
   ['1.7.0', '15/12/2026', [
     ['➕', 'Ajout rapide', "En saisissant une opération, « + Ajouter » crée une sous-catégorie et la tuile « + Nouvelle » une catégorie, sans quitter la saisie."],
     ['🗂️', 'Page Catégories', "Réglages → Gérer les catégories ouvre une page dédiée, où tout se modifie : noms, couleurs, sous-catégories."],
@@ -1370,7 +1391,7 @@ if (history.state && history.state.mfGuard) history.replaceState(null, '');
 /* ---------- Événements ---------- */
 document.addEventListener('click', e => {
   const pb = e.target.closest('[data-pop]'); if (pb) { popAct(pb.dataset.pop); return; } if (pop.contains(e.target)) return;
-  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { if (tab.dataset.goto === 'cats') U.moreY = scrollY; U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.selMode = false; U.sel.clear(); U.allTime = false; U.open = null; render(); scrollTo(0, 0); return; }
+  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { dropFocus(); if (tab.dataset.goto === 'cats') U.moreY = scrollY; U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.selMode = false; U.sel.clear(); U.allTime = false; U.open = null; render(); scrollTo(0, 0); return; }
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
   if (sheet.contains(b) && PK && ['fkind', 'fpick', 'fsub', 'fnewcat', 'fnewsub', 'faddx'].includes(a)) PK.read();
   switch (a) {
