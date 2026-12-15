@@ -156,7 +156,8 @@ nav.tabs .add svg{width:28px;height:28px}
 .sel{font-size:15px;font-weight:600;margin:10px 4px 0;min-height:20px}
 .amtrow{display:flex;gap:8px;align-items:center}.amtrow .amount{flex:1}
 .cursel{width:92px;flex:none;font-weight:600}.curtag{flex:none;font-weight:600;color:var(--ink2);padding:0 8px}
-.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c1c1ef0;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c1c1ef0;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none;max-width:90vw;align-items:center;gap:14px;width:max-content}
+.toast button{flex:none;border:0;background:none;color:#64d2ff;font:inherit;font-weight:600;padding:4px 2px;min-height:36px}
 table.imp{width:100%;border-collapse:collapse;font-size:14px}
 table.imp td{padding:8px 6px;border-top:.5px solid var(--sep);vertical-align:top}
 table.imp select{font-size:14px;min-height:36px;padding:6px 8px}
@@ -169,6 +170,48 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 .subedit{display:flex;gap:8px;align-items:center;margin-top:8px}
 .subedit button{flex:none}
 .status{font-size:12px;font-weight:600}
+/* Catégories : liste réordonnable (poignée ≡ à droite, comme sur iOS) */
+.dragrow{padding:0 0 0 16px;gap:0}
+.dragrow .rowtap{flex:1;display:flex;align-items:center;gap:12px;padding:10px 0;min-height:56px;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.dragrow .rowtap:active{opacity:.55}
+.handle{flex:none;width:52px;align-self:stretch;display:grid;place-items:center;color:var(--ink3);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.handle svg{width:22px;height:22px;pointer-events:none}
+.subedit .handle{width:44px;min-height:44px}
+body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:grabbing}
+.lift{z-index:4;background:var(--card);box-shadow:0 10px 28px #00000040;border-radius:12px}
+.subedit.lift{background:var(--bg);border-radius:10px}
+.lift::before{display:none}
+.shifting{transition:transform .18s ease}
+@media (prefers-reduced-motion:reduce){.shifting{transition:none}}
+/* Ajout rapide dans la saisie */
+.catgrid .addtile{color:var(--acc)}
+.addtile .badge{background:var(--fill);color:var(--acc);font-size:24px;font-weight:400}
+.chip.add{color:var(--acc);background:none;box-shadow:inset 0 0 0 1px var(--ink3)}
+.addrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.addrow .btn{width:auto;flex:none;min-height:44px;padding:0 18px;font-size:16px}
+.addrow .link{flex:none;min-width:40px;font-size:18px;color:var(--ink2)}
+/* Sélection multiple dans Opérations */
+.h1row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.h1row .link{font-size:17px;flex:none}
+.selhead{display:flex;justify-content:space-between;align-items:center;margin:4px -4px -6px}
+.selhead .link{font-size:17px}
+.check{flex:none;width:24px;height:24px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--ink3);display:grid;place-items:center;color:transparent;font-size:14px;font-weight:700}
+.selrow.on .check{background:var(--acc);box-shadow:none;color:#fff}
+.selrow.dis{opacity:.38}
+.selrow{gap:10px}
+.selrow+.selrow::before{left:88px}
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.selbar .btn{width:auto;flex:none;min-height:44px;padding:0 16px;font-size:16px}
+.selbar .t1{font-size:15px;font-weight:600}
+.selbar .ib.del{flex:none;display:grid;place-items:center;color:var(--bad)}
+.selbar .ib.del:disabled{opacity:.35}
+.selbar .grow{min-width:0}.selbar .t1{white-space:normal;line-height:1.2}
+@media (max-width:380px){.selbar{gap:6px}.selbar .btn{padding:0 12px;font-size:15px}.selbar .ib.del{width:40px}}
+.selbar .btn.del{background:var(--bad);color:#fff}
+.pickrow{gap:12px}
+.pickrow.on .check{background:var(--acc);box-shadow:none;color:#fff}
+.orgsum{font-size:15px;line-height:1.4}
+body.selmode nav.tabs{visibility:hidden}
 </style>
 </head>
 <body>
@@ -193,7 +236,7 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.6.1', APP_DATE = '14/12/2026';
+const APP_VERSION = '1.7.0', APP_DATE = '15/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -207,7 +250,7 @@ const compact = n => Math.abs(n) >= 1000 ? (n / 1000).toLocaleString('fr-FR', {m
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const monthLabel = m => { const [y, mm] = m.split('-').map(Number); return MOIS[mm - 1] + ' ' + y; };
 const shiftMonth = (m, k) => { const [y, mm] = m.split('-').map(Number); const d = new Date(y, mm - 1 + k, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
-const dayLabel = s => pdate(s).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+const dayLabel = s => pdate(s).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long', ...(s.slice(0, 4) !== today().slice(0, 4) ? {year:'numeric'} : {})});
 const shortDate = s => pdate(s).toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
 const parseNum = v => { let s = String(v ?? '').replace(/[\s  €$]|EUR/g, ''); if (!s) return NaN;
   const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
@@ -350,30 +393,37 @@ function fLabel(f, full) { if (f === 'none') return 'Non classé'; if (f[0] === 
 function catMatch(t, f) { if (f === 'none') return t.kind !== 'transfer' && !t.adj && !topOf(t.cat); if (f[0] === '=') return t.cat === f.slice(1); const c = cat(f); if (!c) return false; if (c.parent) return t.cat === f; const tp = topOf(t.cat); return !!tp && tp.id === f; }
 
 /* ---------- État de l'interface ---------- */
-const U = {tab:'home', sub:'accounts', per:'month', balMode:'all', month:today().slice(0, 7), brk:'expense', open:null, q:'', kind:'all', fcat:'', facc:'', setKind:'expense'};
+const U = {tab:'home', sub:'accounts', per:'month', balMode:'all', month:today().slice(0, 7), brk:'expense', open:null, q:'', kind:'all', fcat:'', facc:'', setKind:'expense', allTime:false, selMode:false, sel:new Set()};
 
 /* ---------- Rendu ---------- */
 const curKey = () => U.per === 'year' ? U.month.slice(0, 4) : U.month;
 const prevKey = () => U.per === 'year' ? String(+U.month.slice(0, 4) - 1) : shiftMonth(U.month, -1);
 const inPeriod = (k = curKey()) => S.txs.filter(t => !t.hidden && t.date.startsWith(k));
 const perLabel = k => k.length === 4 ? k : monthLabel(k);
-function periodBar() { const y = U.per === 'year'; return `<div class="seg" style="margin-bottom:4px"><button data-act="per" data-k="month" class="${y ? '' : 'on'}">Mois</button><button data-act="per" data-k="year" class="${y ? 'on' : ''}">Année</button></div><div class="monthbar"><button class="ib" data-act="prev" aria-label="${y ? 'Année' : 'Mois'} précédent${y ? 'e' : ''}">‹</button><b>${esc(perLabel(curKey()))}</b><button class="ib" data-act="next" aria-label="${y ? 'Année' : 'Mois'} suivant${y ? 'e' : ''}">›</button></div>`; }
+function periodBar(withAll) { const all = withAll && U.allTime, y = !all && U.per === 'year'; return `<div class="seg" style="margin-bottom:4px"><button data-act="per" data-k="month" class="${y || all ? '' : 'on'}">Mois</button><button data-act="per" data-k="year" class="${y ? 'on' : ''}">Année</button>${withAll ? `<button data-act="per" data-k="all" class="${all ? 'on' : ''}">Tout</button>` : ''}</div>${all ? '<div class="monthbar" style="justify-content:center;min-height:44px"><b style="text-transform:none">Toutes les dates</b></div>' : `<div class="monthbar"><button class="ib" data-act="prev" aria-label="${y ? 'Année' : 'Mois'} précédent${y ? 'e' : ''}">‹</button><b>${esc(perLabel(curKey()))}</b><button class="ib" data-act="next" aria-label="${y ? 'Année' : 'Mois'} suivant${y ? 'e' : ''}">›</button></div>`}`; }
 function monthBar() { return `<div class="monthbar"><button class="ib" data-act="prev" aria-label="Mois précédent">‹</button><b>${monthLabel(U.month)}</b><button class="ib" data-act="next" aria-label="Mois suivant">›</button></div>`; }
-function txRow(t) {
+function txRow(t, sel) {
   const c = cat(t.cat), isT = t.kind === 'transfer';
-  if (t.adj) { const ac = accCur(t.acc); return `<button class="row" data-act="edit" data-id="${esc(t.id)}"><span class="badge" style="background:var(--fill);color:var(--ink2)">±</span><div class="grow"><div class="t1">${esc(t.note || 'Correction de solde')}</div><div class="t2">Correction de solde${S.accounts.length > 1 ? ' · ' + esc(accName(t.acc)) : ''}</div></div><span class="num" style="color:var(--ink2)">${t.kind === 'income' ? '+' : '−'}${money(t.amount, ac)}</span></button>`; }
+  // sel : absent (ligne normale), 'on' / 'off' (mode sélection), 'dis' (pas sélectionnable)
+  const open = sel ? `<button class="row selrow${sel === 'on' ? ' on' : ''}${sel === 'dis' ? ' dis' : ''}" data-act="seltx" data-id="${esc(t.id)}" data-k="${t.kind}" aria-pressed="${sel === 'on'}"${sel === 'dis' ? ' aria-disabled="true"' : ''}><span class="check" aria-hidden="true">✓</span>` : `<button class="row" data-act="edit" data-id="${esc(t.id)}">`;
+  if (t.adj) { const ac = accCur(t.acc); return `${open}<span class="badge${sel ? ' sm' : ''}" style="background:var(--fill);color:var(--ink2)">±</span><div class="grow"><div class="t1">${esc(t.note || 'Correction de solde')}</div><div class="t2">Correction de solde${S.accounts.length > 1 ? ' · ' + esc(accName(t.acc)) : ''}</div></div><span class="num" style="color:var(--ink2)">${t.kind === 'income' ? '+' : '−'}${money(t.amount, ac)}</span></button>`; }
   const title = isT ? 'Virement' : (t.note || (c ? c.name : 'Non classé'));
   const sub = isT ? `${esc(accName(t.acc))} → ${esc(accName(t.acc2))}` : `<span class="path">${catPath(t.cat)}</span>${S.accounts.length > 1 ? ' · ' + esc(accName(t.acc)) : ''}`;
   const ac = accCur(t.acc), shown = t.fx || {amt:t.amount, cur:ac};
   const amt = isT ? `<span class="num" style="color:var(--ink2)">${money(t.amount, ac)}${t.amount2 != null && accCur(t.acc2) !== ac ? `<div class="t2 num">→ ${money(t.amount2, accCur(t.acc2))}</div>` : ''}</span>`
     : `<span class="num ${t.kind === 'income' ? 'pos' : ''}">${t.kind === 'income' ? '+' : '−'}${money(shown.amt, shown.cur)}${shown.cur !== 'EUR' ? `<div class="t2 num">≈ ${money(eurOf(t))}</div>` : ''}</span>`;
-  return `<button class="row" data-act="edit" data-id="${esc(t.id)}">${badge(isT ? null : topOf(t.cat))}<div class="grow"><div class="t1">${esc(title)}${t.rec ? ' <span class="t2">↻</span>' : ''}</div><div class="t2">${sub}</div></div>${amt}</button>`;
+  return `${open}${badge(isT ? null : topOf(t.cat), !!sel)}<div class="grow"><div class="t1">${esc(title)}${t.rec ? ' <span class="t2">↻</span>' : ''}</div><div class="t2">${sub}</div></div>${amt}</button>`;
 }
 function render() {
-  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === U.tab));
-  const v = {home, list, accounts:suivi, more}[U.tab]();
+  if (DR) cancelDrag();
+  if (U.tab !== 'list') U.selMode = false;
+  const tb = U.tab === 'cats' ? 'more' : U.tab;
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tb));
+  document.body.classList.toggle('selmode', U.selMode);
+  const v = {home, list, accounts:suivi, more, cats:catsPage}[U.tab]();
   $('#app').innerHTML = v;
   if (U.tab === 'accounts' && U.sub === 'accounts') { drawEvo(); drawBal(); }
+  syncGuard();
 }
 const availAccs = () => S.accounts.filter(a => a.avail !== false);
 const eurBal = a => toEur(balance(a.id), a.cur) ?? 0;
@@ -506,24 +556,60 @@ function accounts() {
 }
 const evoRO = new ResizeObserver(() => { drawEvo(); drawBal(); }); evoRO.observe(document.body);
 
-function list() {
+/* Opérations : liste filtrée (aussi utilisée par « Tout sélectionner ») */
+function listTx() {
   const q = norm(U.q);
-  let tx = q ? S.txs.filter(t => !t.hidden && norm(t.note + ' ' + (cat(t.cat) || {}).name + ' ' + (topOf(t.cat) || {}).name).includes(q)) : inPeriod();
+  let tx = q ? S.txs.filter(t => !t.hidden && norm(t.note + ' ' + (cat(t.cat) || {}).name + ' ' + (topOf(t.cat) || {}).name).includes(q)) : U.allTime ? S.txs.filter(t => !t.hidden) : inPeriod();
   if (U.kind !== 'all') tx = tx.filter(t => t.kind === U.kind);
   if (U.fcat) tx = tx.filter(t => catMatch(t, U.fcat));
   if (U.facc) tx = tx.filter(t => t.acc === U.facc || t.acc2 === U.facc);
-  tx.sort((a, b) => b.date.localeCompare(a.date));
-  const groups = new Map(); for (const t of tx) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
+  return tx.sort((a, b) => b.date.localeCompare(a.date));
+}
+/* Sélection multiple : une seule sorte à la fois (dépenses, revenus ou virements). Les virements n'ont pas de catégorie : on peut seulement les supprimer */
+const KIND_N = {expense:'dépense', income:'revenu', transfer:'virement'};
+const txById = () => new Map(S.txs.map(t => [t.id, t]));
+const selKind = () => { const m = txById(); for (const id of U.sel) { const t = m.get(id); if (t) return t.kind; } return null; };
+function selCand(tx) {
+  let k = selKind() || (U.kind !== 'all' ? U.kind : null);
+  if (k === 'transfer') return tx.filter(t => t.kind === 'transfer');
+  const ok = tx.filter(t => t.kind !== 'transfer' && !t.adj);
+  if (!k) { const ne = ok.filter(t => t.kind === 'expense').length; k = ne >= ok.length - ne ? 'expense' : 'income'; }
+  return ok.filter(t => t.kind === k);
+}
+const allSelected = tx => { const c = selCand(tx); return c.length > 0 && c.every(t => U.sel.has(t.id)); };
+function selBarHtml() {
+  const m = txById(), n = U.sel.size, k = selKind(); let tot = 0; for (const id of U.sel) { const t = m.get(id); if (t) tot += eurOf(t); }
+  const head = `<div class="grow"><div class="t1">${n ? `${n} ${KIND_N[k]}${n > 1 ? 's' : ''}` : 'Aucune sélection'}</div><div class="t2">${n ? money(tot) : 'Touche les opérations'}</div></div>`;
+  if (k === 'transfer') return `${head}<button class="btn del" data-act="seldel">Supprimer</button>`;
+  return `${head}<button class="ib del" data-act="seldel" aria-label="Supprimer la sélection" ${n ? '' : 'disabled'}>${TRASH}</button><button class="btn" data-act="selmove" ${n ? '' : 'disabled'}>Changer de catégorie</button>`;
+}
+function drawSel() { const bar = $('#selbar'); if (bar) bar.innerHTML = selBarHtml(); const a = $('[data-act=selall]'); if (a) a.textContent = allSelected(listTx()) ? 'Tout désélectionner' : 'Tout sélectionner';
+  const h = $('#selhidden'); if (h) { const shown = new Set([...document.querySelectorAll('#app .selrow')].map(r => r.dataset.id)), n = [...U.sel].filter(id => !shown.has(id)).length; h.textContent = n ? `+ ${n} opération${n > 1 ? 's' : ''} cochée${n > 1 ? 's' : ''} plus bas, pas encore affichée${n > 1 ? 's' : ''}` : ''; } }
+// Met à jour les cases cochées sans tout redessiner (rapide même avec des milliers d'opérations)
+function paintSel() { const k = selKind();
+  for (const r of document.querySelectorAll('#app .selrow')) { const dis = !!k && r.dataset.k !== k, on = !dis && U.sel.has(r.dataset.id); r.classList.toggle('on', on); r.classList.toggle('dis', dis); r.setAttribute('aria-pressed', on); if (dis) r.setAttribute('aria-disabled', 'true'); else r.removeAttribute('aria-disabled'); }
+  drawSel(); }
+function list() {
+  const q = norm(U.q), tx = listTx(), sm = U.selMode;
+  if (sm) { const vis = new Set(tx.map(t => t.id)); for (const id of [...U.sel]) if (!vis.has(id)) U.sel.delete(id); }
+  const sig = [U.q, U.allTime, U.per, U.month, U.kind, U.fcat, U.facc].join('|'); if (sig !== U.limSig) { U.limSig = sig; U.lim = 200; }
+  const shown = tx.slice(0, U.lim), rest = tx.length - shown.length, shownIds = new Set(shown.map(t => t.id)), hidSel = sm ? [...U.sel].filter(id => !shownIds.has(id)).length : 0;
+  const sk = sm ? selKind() : null, selOf = t => !sm ? undefined : sk && t.kind !== sk ? 'dis' : U.sel.has(t.id) ? 'on' : 'off';
+  const groups = new Map(); for (const t of shown) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
   const kinds = [['all', 'Tout'], ['expense', 'Dépenses'], ['income', 'Revenus'], ['transfer', 'Virements']];
   const catOpts = ['expense', 'income'].map(k => `<optgroup label="${k === 'expense' ? 'Dépenses' : 'Revenus'}">${tops(k).map(c => `<option value="${esc(c.id)}" ${U.fcat === c.id ? 'selected' : ''}>${esc(c.name)}</option>` + subsOf(c.id).map(x => `<option value="${esc(x.id)}" ${U.fcat === x.id ? 'selected' : ''}>&nbsp;&nbsp;&nbsp;↳ ${esc(x.name)}</option>`).join('')).join('')}</optgroup>`).join('') + (U.fcat === 'none' || U.fcat[0] === '=' ? `<option value="${esc(U.fcat)}" selected>${esc(fLabel(U.fcat, true))}</option>` : '');
   const tIn = sum(tx, 'income'), tEx = sum(tx, 'expense');
-  return `${U.back ? '<button class="link backlink" data-act="back">‹ Accueil</button>' : ''}<h1>Opérations</h1>${q ? '' : periodBar()}
+  const top = sm ? `<div class="selhead"><button class="link" data-act="selall">${allSelected(tx) ? 'Tout désélectionner' : 'Tout sélectionner'}</button><button class="link" data-act="seldone" style="font-weight:600">OK</button></div>`
+    : U.back ? `<button class="link backlink" data-act="back">‹ ${U.back.tab === 'cats' ? 'Catégories' : 'Accueil'}</button>` : '';
+  return `${top}<div class="h1row"><h1>Opérations</h1>${sm || !tx.length ? '' : '<button class="link" data-act="selmode">Sélectionner</button>'}</div>${q ? '' : periodBar(true)}
   ${U.fcat ? `<div class="fchip"><span class="grow">Catégorie : <b>${esc(fLabel(U.fcat, true))}</b></span><button data-act="clrcat" aria-label="Retirer le filtre de catégorie">✕</button></div>` : ''}
   <div class="search"><input type="search" id="q" placeholder="Rechercher (toutes périodes)" value="${esc(U.q)}" autocomplete="off"></div>
   <div class="chips">${kinds.map(([k, l]) => `<button class="chip ${U.kind === k ? 'on' : ''}" data-act="kind" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="duo" style="margin-bottom:6px"><select id="fcat" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option>${catOpts}</select><select id="facc" aria-label="Filtrer par compte"><option value="">Tous les comptes</option>${S.accounts.map(a => `<option value="${esc(a.id)}" ${U.facc === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>
   <small class="note" style="margin:6px 4px">${tx.length} opération${tx.length > 1 ? 's' : ''} · <span class="pos">+${money(tIn)}</span> · −${money(tEx)}</small>
-  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · à venir' : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(txRow).join('')}</div>`; }).join('') : '<div class="card"><p class="empty">Aucune opération ne correspond.</p></div>'}`;
+  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · à venir' : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(t => txRow(t, selOf(t))).join('')}</div>`; }).join('') : '<div class="card"><p class="empty">Aucune opération ne correspond.</p></div>'}
+  ${rest > 0 ? `<button class="btn ghost" data-act="showmore" style="margin-top:16px">Afficher plus (${rest} autre${rest > 1 ? 's' : ''})</button>` : ''}
+  ${sm ? `<small class="note" id="selhidden" style="text-align:center">${hidSel ? `+ ${hidSel} opération${hidSel > 1 ? 's' : ''} cochée${hidSel > 1 ? 's' : ''} plus bas, pas encore affichée${hidSel > 1 ? 's' : ''}` : ''}</small><div class="selbar" id="selbar">${selBarHtml()}</div>` : ''}`;
 }
 function budgets() {
   const Y = U.per === 'year', f = Y ? 12 : 1, tx = inPeriod(), spent = new Map(byTop(tx, 'expense'));
@@ -539,11 +625,9 @@ function budgets() {
   <small class="note">Saisis un budget <b>par mois</b> en euros ; il s'applique à tous les mois${Y ? ' (×12 pour la vue annuelle)' : ''}. Laisse vide pour ne pas suivre une catégorie.</small>`;
 }
 function more() {
-  const k = U.setKind;
   return `<h1>Réglages</h1>${banners()}
-  <h2>Comptes</h2><div class="card"><button class="row plain" data-goto="accounts"><div class="grow"><div class="t1">Gérer les comptes</div><div class="t2">${S.accounts.length} compte${S.accounts.length > 1 ? 's' : ''} · dans l'onglet Comptes</div></div><span class="chev">›</span></button></div>
-  <h2>Catégories</h2><div class="pad" style="padding:0 0 8px"><div class="seg"><button data-act="setkind" data-k="expense" class="${k === 'expense' ? 'on' : ''}">Dépenses</button><button data-act="setkind" data-k="income" class="${k === 'income' ? 'on' : ''}">Revenus</button></div></div>
-  <div class="card">${tops(k).map(c => `<button class="row" data-act="cat" data-id="${esc(c.id)}">${badge(c)}<div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2">${subsOf(c.id).map(s => esc(s.name)).join(' · ') || 'Aucune sous-catégorie'}</div></div><span class="chev">›</span></button>`).join('')}<button class="row plain" data-act="cat"><span class="t1" style="color:var(--acc)">Ajouter une catégorie</span></button></div>
+  <h2>Comptes</h2><div class="card"><button class="row plain" data-goto="accounts"><div class="grow"><div class="t1">Gérer les comptes</div><div class="t2">${S.accounts.length} compte${S.accounts.length > 1 ? 's' : ''} · dans l'onglet Suivi</div></div><span class="chev">›</span></button></div>
+  <h2>Catégories</h2><div class="card"><button class="row plain" data-goto="cats"><div class="grow"><div class="t1">Gérer les catégories</div><div class="t2">${S.cats.filter(c => !c.parent).length} catégories · ${S.cats.filter(c => c.parent).length} sous-catégories</div></div><span class="chev">›</span></button></div>
   <h2>Opérations récurrentes</h2><div class="card">${S.recs.length ? S.recs.map(r => `<div class="row">${badge(topOf(r.cat))}<div class="grow"><div class="t1">${esc(r.note || (cat(r.cat) || {}).name || 'Virement')}</div><div class="t2">${{w:'Chaque semaine', m:'Chaque mois', y:'Chaque année'}[r.freq]} · prochaine le ${esc(shortDate(r.next))}</div></div><span class="num ${r.kind === 'income' ? 'pos' : ''}">${money(r.amount)}</span><button class="link" style="color:var(--bad)" data-act="delrec" data-id="${esc(r.id)}" aria-label="Arrêter">Arrêter</button></div>`).join('') : '<p class="empty">Aucune. Coche « Se répète » en ajoutant une opération.</p>'}</div>
   <h2>Devises et taux de change</h2><div class="card">${usedCurs().map(c => `<button class="row plain" data-act="rate" data-id="${c}"><div class="grow"><div class="t1">1 € = ${rate(c) ? fmtRate(rate(c)) : '?'} ${c}</div><div class="t2">${esc(CUR_NAMES[c] || c)} · ${!rate(c) ? '<span style="color:var(--bad)">taux à saisir</span>' : S.rates.m[c] ? 'saisi à la main' : 'BCE du ' + esc(shortDate(S.rates.date))}</div></div><span class="chev">›</span></button>`).join('') || '<p class="empty" style="padding:16px">Tout est en euros. Crée un compte dans une autre devise, ou choisis une devise en saisissant une dépense.</p>'}
    <button class="row plain" data-act="fetchrates"><div class="grow"><div class="t1" style="color:var(--acc)">Mettre à jour les taux</div><div class="t2">${S.rates.date ? 'Taux du ' + esc(new Date(S.rates.date).toLocaleDateString('fr-FR')) + ' · ' + esc(S.rates.src) : 'Jamais mis à jour'}</div></div></button>
@@ -569,20 +653,106 @@ function more() {
   <p style="text-align:center;color:var(--ink3);font-size:13px;margin:28px 0 8px">Mes finances · version ${APP_VERSION} du ${APP_DATE}<br><button class="link" data-act="checkver" style="font-size:13px;min-height:36px">Rechercher une mise à jour</button></p>`;
 }
 
+const TRASH = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+const GRIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"/></svg>';
+function catsPage() {
+  const k = U.setKind;
+  return `<button class="link backlink" data-act="catsback">‹ Réglages</button><h1>Catégories</h1>
+  <div class="seg"><button data-act="setkind" data-k="expense" class="${k === 'expense' ? 'on' : ''}">Dépenses</button><button data-act="setkind" data-k="income" class="${k === 'income' ? 'on' : ''}">Revenus</button></div>
+  <small class="note" style="margin:10px 4px">Touche une catégorie pour la modifier, la déplacer ou la fusionner. Pour changer l'ordre, maintiens <b>≡</b> et fais glisser.</small>
+  <div class="card" data-sort="top">${tops(k).map(c => `<div class="row dragrow" data-drag="${esc(c.id)}"><button class="rowtap" data-act="cat" data-id="${esc(c.id)}">${badge(c)}<div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2">${subsOf(c.id).map(s => esc(s.name)).join(' · ') || 'Aucune sous-catégorie'}</div></div></button><span class="handle" title="Glisser pour déplacer">${GRIP}</span></div>`).join('')}</div>
+  <div class="card" style="margin-top:12px"><button class="row plain" data-act="cat"><span class="t1" style="color:var(--acc)">Ajouter une catégorie</span></button></div>
+  <small class="note">L'ordre choisi ici est repris partout : saisie d'une opération, budgets, filtres et import.</small>`;
+}
+/* Ouvre Opérations sur une catégorie, toutes dates, en mode sélection avec tout coché (depuis la fiche d'une catégorie) */
+function selectOps(f, from) {
+  closeSheet();
+  Object.assign(U, {back:{tab:from, y:scrollY}, tab:'list', fcat:f, kind:'all', facc:'', q:'', allTime:true, selMode:true, open:null});
+  U.sel = new Set(); for (const t of selCand(listTx())) U.sel.add(t.id);
+  render(); scrollTo(0, 0);
+}
+
+/* ---------- Glisser-déposer (catégories et sous-catégories) ----------
+   Événements « pointer » (doigt, souris ou stylet) : Safari iOS 13+ et Chrome Android 55+.
+   La poignée a touch-action:none : tant qu'on la tient, la page ne défile pas, la ligne suit le doigt.
+   Près du haut ou du bas de l'écran, la liste défile toute seule. */
+let DR = null;
+const DROP = {
+  top(from, to) { const list = tops(U.setKind), [m] = list.splice(from, 1); list.splice(to, 0, m); const ids = new Set(list.map(c => c.id)); S.cats = [...list, ...S.cats.filter(c => !ids.has(c.id))]; save(); render(); },
+  sub: null, // défini par la fiche de la catégorie ouverte
+};
+function startDrag(e) {
+  const h = e.target.closest && e.target.closest('.handle'); if (!h || DR || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const row = h.closest('[data-drag]'), box = row && row.closest('[data-sort]'); if (!box) return;
+  e.preventDefault();
+  const rows = [...box.querySelectorAll('[data-drag]')], from = rows.indexOf(row), sc = row.closest('.sheet') || document.scrollingElement, s0 = sc.scrollTop;
+  const mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + s0 + b.height / 2; });
+  const step = rows.length > 1 ? (mids[rows.length - 1] - mids[0]) / (rows.length - 1) : row.offsetHeight;
+  DR = {row, rows, from, to:from, sc, s0, y0:e.clientY, y:e.clientY, mids, step, id:e.pointerId, sort:box.dataset.sort};
+  row.classList.add('lift'); for (const r of rows) if (r !== row) r.classList.add('shifting');
+  document.body.classList.add('dragging');
+  try { h.setPointerCapture(e.pointerId); } catch (_) {}
+  DR.raf = requestAnimationFrame(dragTick);
+}
+function dragTick() {
+  const d = DR; if (!d) return;
+  const sheetBox = d.sc !== document.scrollingElement && d.sc.getBoundingClientRect();
+  const top = sheetBox ? sheetBox.top + ((d.sc.querySelector('.sheethead') || {}).offsetHeight || 0) : 0, bottom = sheetBox ? sheetBox.bottom : $('#tabs').getBoundingClientRect().top;
+  const edge = 70; let v = 0;
+  if (d.y < top + edge) v = -Math.min(18, Math.ceil((top + edge - d.y) / 5)); else if (d.y > bottom - edge) v = Math.min(18, Math.ceil((d.y - bottom + edge) / 5));
+  if (v) d.sc.scrollTop += v;
+  const dy = d.y - d.y0 + d.sc.scrollTop - d.s0, mid = d.mids[d.from] + dy; let to = d.from;
+  for (let i = d.from + 1; i < d.rows.length; i++) if (mid > d.mids[i]) to = i;
+  for (let i = d.from - 1; i >= 0; i--) if (mid < d.mids[i]) to = i;
+  d.row.style.transform = `translateY(${dy}px)`;
+  if (to !== d.to) { d.to = to; d.rows.forEach((r, i) => { if (r !== d.row) r.style.transform = i > d.from && i <= to ? `translateY(${-d.step}px)` : i < d.from && i >= to ? `translateY(${d.step}px)` : ''; }); }
+  d.raf = requestAnimationFrame(dragTick);
+}
+function cancelDrag() { const d = DR; if (!d) return null; DR = null; cancelAnimationFrame(d.raf); document.body.classList.remove('dragging'); for (const r of d.rows) { r.classList.remove('lift', 'shifting'); r.style.transform = ''; } return d; }
+addEventListener('pointerdown', startDrag);
+addEventListener('pointermove', e => { if (DR && e.pointerId === DR.id) { DR.y = e.clientY; e.preventDefault(); } }, {passive:false});
+addEventListener('pointerup', e => { if (!DR || e.pointerId !== DR.id) return; const d = cancelDrag(); if (d.to !== d.from && DROP[d.sort]) DROP[d.sort](d.from, d.to); });
+addEventListener('pointercancel', e => { if (DR && e.pointerId === DR.id) cancelDrag(); });
+document.addEventListener('touchmove', e => { if (DR) e.preventDefault(); }, {passive:false});
+
 /* ---------- Feuilles modales ---------- */
 const scrim = $('#scrim'), sheet = $('#sheet');
-function openSheet(html) { sheet.innerHTML = '<div class="grab"></div>' + html; scrim.classList.add('open'); sheet.scrollTop = 0; document.body.style.overflow = 'hidden'; }
-function closeSheet() { scrim.classList.remove('open'); sheet.innerHTML = ''; document.body.style.overflow = ''; }
+function openSheet(html) { sheet.innerHTML = '<div class="grab"></div>' + html; scrim.classList.add('open'); sheet.scrollTop = 0; document.body.style.overflow = 'hidden'; syncGuard(); }
+function closeSheet() { scrim.classList.remove('open'); sheet.innerHTML = ''; document.body.style.overflow = ''; PK = null; syncGuard(); }
 scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
-function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2200); }
+function toast(m, undo) { const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? '<button data-act="undo">Annuler</button>' : ''}`; toast.undo = undo || null; t.style.display = 'flex'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; toast.undo = null; }, undo ? 6000 : 2200); }
 function ask(msg, ok, fn) { openSheet(`<div class="sheethead"><span></span><b>Confirmer</b><button class="link" data-act="close">Annuler</button></div><p style="margin:12px 4px 20px">${esc(msg)}</p><button class="btn" style="background:var(--bad)" id="okask">${esc(ok)}</button>`); $('#okask').onclick = () => { closeSheet(); fn(); }; }
+
+/* Sélecteur de catégorie partagé (saisie d'une opération, changement de catégorie en lot), avec ajout rapide.
+   st = {kind, pick (catégorie principale choisie), cat (catégorie ou sous-catégorie retenue), adding ('cat' | 'sub' | null)} */
+let PK = null;
+const nextColor = kind => { const used = new Set(tops(kind).map(c => c.color)); return COLORS.find(c => !used.has(c) && c !== '#8e8e93') || COLORS[tops(kind).length % COLORS.length]; };
+function catPicker(st, hint, o = {}) {
+  const ex = o.ex || new Set(), showSubs = !o.noSubs && !!st.pick && !!cat(st.pick), subs = showSubs ? subsOf(st.pick).filter(s => !ex.has(s.id)) : [];
+  const addRow = ph => `<div class="addrow"><input id="fnewname" placeholder="${ph}" aria-label="${ph}" autocomplete="off" enterkeyhint="done" maxlength="40"><button class="btn" data-act="faddok">OK</button><button class="link" data-act="faddx" aria-label="Annuler l'ajout">✕</button></div>`;
+  return `<div class="field"><label>Catégorie</label><div class="catgrid">${tops(st.kind).filter(c => !ex.has(c.id)).map(c => `<button data-act="fpick" data-id="${esc(c.id)}" class="${st.pick === c.id ? 'on' : ''}">${badge(c)}<span>${esc(c.name)}</span></button>`).join('')}<button class="addtile" data-act="fnewcat"><span class="badge" aria-hidden="true">+</span><span>Nouvelle</span></button></div>${st.adding === 'cat' ? addRow('Nom de la nouvelle catégorie') : ''}</div>
+  ${showSubs ? `<div class="field"><label>Sous-catégorie${subs.length ? '' : ' (facultative)'}</label><div class="chips" style="flex-wrap:wrap">${subs.map(s => `<button class="chip ${st.cat === s.id ? 'on' : ''}" data-act="fsub" data-id="${esc(s.id)}" aria-pressed="${st.cat === s.id}">${esc(s.name)}</button>`).join('')}${st.adding === 'sub' ? '' : '<button class="chip add" data-act="fnewsub">+ Ajouter</button>'}</div>${st.adding === 'sub' ? addRow('Nom de la sous-catégorie') : ''}</div>` : ''}
+  ${o.noSel ? '' : `<div class="sel">${st.cat ? `<span class="path">${badge(topOf(st.cat), 1)} ${catPath(st.cat)}</span>` : `<span class="t2 wrap">${hint}</span>`}</div>`}`;
+}
+// Crée (ou retrouve, si le nom existe déjà) la catégorie ou la sous-catégorie tapée, et la sélectionne
+function quickAdd(quiet) {
+  const st = PK && PK.st, inp = $('#fnewname'); if (!st || !inp) return;
+  const name = inp.value.trim().replace(/\s+/g, ' '); PK.read();
+  if (!name) { st.adding = null; if (!quiet) PK.draw(); return; }
+  const same = c => key(c.name) === key(name); let c, made = false;
+  if (st.adding === 'cat') { c = tops(st.kind).find(same); if (!c) { c = {id:uid(), name, kind:st.kind, color:nextColor(st.kind), parent:null}; S.cats.push(c); made = true; } st.pick = c.id; st.cat = c.id; }
+  else { const p = cat(st.pick); if (!p) return; c = subsOf(p.id).find(same); if (!c) { c = {id:uid(), name, kind:p.kind, color:p.color, parent:p.id}; S.cats.push(c); made = true; } st.cat = c.id; }
+  st.adding = null; if (made) save();
+  if (!quiet) { PK.draw(); toast(made ? `« ${name} » ajoutée` : `« ${c.name} » existe déjà : sélectionnée`); }
+}
+function focusNew() { const i = $('#fnewname'); if (!i) return; i.focus(); setTimeout(() => i.scrollIntoView({block:'center'}), 60); }
 
 /* Saisie d'une opération */
 let F;
 function txForm(t) {
   F = t ? {...t, freq:'', cur:t.fx ? t.fx.cur : accCur(t.acc), val:t.fx ? t.fx.amt : t.amount, deb:t.fx ? t.amount : '', amt2:t.amount2 ?? ''} : {kind:'expense', val:'', deb:'', amt2:'', cat:null, acc:S.lastAcc && S.accounts.some(a => a.id === S.lastAcc) ? S.lastAcc : (S.accounts[0] || {}).id, acc2:(S.accounts[1] || {}).id, date:today(), note:'', freq:''};
   if (!t) F.cur = accCur(F.acc);
-  F.pick = F.cat ? (topOf(F.cat) || {}).id : null;
+  F.pick = F.cat ? (topOf(F.cat) || {}).id : null; F.adding = null;
   drawForm();
 }
 function drawForm() {
@@ -591,15 +761,13 @@ function drawForm() {
   const isT = F.kind === 'transfer';
   if (isT && F.acc === F.acc2) F.acc2 = (S.accounts.find(x => x.id !== F.acc) || {}).id;
   const accOpts = sel => S.accounts.map(a => `<option value="${esc(a.id)}" ${sel === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
-  const subs = F.pick ? subsOf(F.pick) : [];
+  PK = {st:F, draw:drawForm, read:readForm};
   openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>${F.id ? 'Modifier' : 'Nouvelle opération'}</b><button class="link" data-act="savetx" style="font-weight:600">OK</button></div>
   <div class="seg"><button data-act="fkind" data-k="expense" class="${F.kind === 'expense' ? 'on' : ''}">Dépense</button><button data-act="fkind" data-k="income" class="${F.kind === 'income' ? 'on' : ''}">Revenu</button><button data-act="fkind" data-k="transfer" class="${isT ? 'on' : ''}">Virement</button></div>
   <div class="amtrow"><input class="amount ${F.kind === 'income' ? 'pos' : ''}" id="famt" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${F.val === '' ? '' : esc(String(F.val).replace('.', ','))}" autocomplete="off">${isT ? `<span class="curtag">${accCur(F.acc)}</span>` : `<select id="fcur" class="cursel" aria-label="Devise">${CURS.map(c => `<option value="${c}" ${c === F.cur ? 'selected' : ''}>${c}</option>`).join('')}</select>`}</div>
   <div id="fxbox">${fxBox()}</div>
   ${isT ? `<div class="duo"><div class="field" style="margin:0"><label for="facc1">De</label><select id="facc1">${accOpts(F.acc)}</select></div><div class="field" style="margin:0"><label for="facc2">Vers</label><select id="facc2">${accOpts(F.acc2)}</select></div></div>` :
-  `<div class="field"><label>Catégorie</label><div class="catgrid">${tops(F.kind).map(c => `<button data-act="fpick" data-id="${esc(c.id)}" class="${F.pick === c.id ? 'on' : ''}">${badge(c)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
-  ${subs.length ? `<div class="field"><label>Sous-catégorie</label><div class="chips" style="flex-wrap:wrap">${subs.map(s => `<button class="chip ${F.cat === s.id ? 'on' : ''}" data-act="fsub" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div></div>` : ''}
-  <div class="sel">${F.cat ? `<span class="path">${badge(topOf(F.cat), 1)} ${catPath(F.cat)}</span>` : '<span class="t2">Choisis une catégorie (la sous-catégorie est facultative)</span>'}</div>`}
+  catPicker(F, 'Choisis une catégorie (la sous-catégorie est facultative)')}
   ${F.adj && !F.cat ? '<small class="note" style="margin:8px 4px">Correction de solde : elle compte dans le solde du compte, pas dans les dépenses ni les revenus. Choisis une catégorie pour en faire une vraie opération.</small>' : ''}
   <div class="field"><label for="fnote">Libellé</label><input id="fnote" placeholder="ex. Cactus Bascharage" value="${esc(F.note)}" autocomplete="off"></div>
   <div class="duo" style="margin-top:12px"><div class="field" style="margin:0"><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(F.date)}"></div>${isT ? '' : `<div class="field" style="margin:0"><label for="facc1">Compte</label><select id="facc1">${accOpts(F.acc)}</select></div>`}</div>
@@ -618,6 +786,7 @@ function fxBox() {
 function rateHint(a, b) { const r = conv(1, a, b); return r == null ? `<span style="color:var(--bad)">Taux ${a} → ${b} inconnu</span> : saisis le montant à la main, ou ajoute le taux dans Réglages.` : `Taux du jour : 1 ${a} = ${fmtRate(r)} ${b}.`; }
 function readForm() { const g = id => document.getElementById(id); if (g('famt')) F.val = g('famt').value; if (g('fcur')) F.cur = g('fcur').value; if (g('fdeb')) F.deb = g('fdeb').value; if (g('famt2')) F.amt2 = g('famt2').value; if (g('fnote')) F.note = g('fnote').value; if (g('fdate')) F.date = g('fdate').value || today(); if (g('facc1')) F.acc = g('facc1').value; if (g('facc2')) F.acc2 = g('facc2').value; if (g('ffreq')) F.freq = g('ffreq').value; }
 function saveTx() {
+  if ($('#fnewname')) quickAdd(true);
   readForm(); const amt = Math.abs(parseNum(F.val));
   if (!(amt > 0)) { toast('Indique un montant'); $('#famt').focus(); return; }
   const ac = accCur(F.acc); let amount = amt, fx, amount2;
@@ -632,6 +801,114 @@ function saveTx() {
   else S.txs.push({id:uid(), ...rec});
   if (rec.note && rec.cat && F.kind !== 'transfer') learn(rec.note, rec.cat);
   S.lastAcc = F.acc; save(); closeSheet(); U.month = F.date.slice(0, 7); render(); toast(F.id ? 'Modifiée' : F.freq ? 'Opération récurrente créée' : 'Ajoutée');
+}
+
+/* Changement de catégorie en lot (mode sélection d'Opérations) */
+let M = null;
+function moveSheet() { if (!U.sel.size) return; M = {ids:[...U.sel], kind:selKind(), pick:null, cat:null, adding:null}; drawMove(); }
+function drawMove() {
+  const keep = scrim.classList.contains('open') ? sheet.scrollTop : 0; setTimeout(() => { sheet.scrollTop = keep; });
+  PK = {st:M, draw:drawMove, read() {}};
+  const m = txById(), txs = M.ids.map(id => m.get(id)).filter(Boolean), n = txs.length, tot = txs.reduce((s, t) => s + eurOf(t), 0), froms = [...new Set(txs.map(t => t.cat || ''))];
+  openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>Changer de catégorie</b><span style="width:60px"></span></div>
+  <div class="card pad" style="margin-top:6px"><div class="t1" style="font-weight:600">${n} ${M.kind === 'income' ? 'revenu' : 'dépense'}${n > 1 ? 's' : ''} · ${money(tot)}</div><div class="t2 wrap">${froms.length === 1 ? 'Actuellement : ' + (froms[0] ? catPath(froms[0]) : 'Correction de solde') : `Actuellement dans ${froms.length} catégories différentes`}</div></div>
+  ${catPicker(M, 'Choisis la nouvelle catégorie (et si tu veux une sous-catégorie)')}
+  <div style="margin-top:18px"><button class="btn" data-act="movego" ${M.cat ? '' : 'disabled'}>${n > 1 ? `Déplacer les ${n} opérations` : "Déplacer l'opération"}</button></div>
+  <small class="note" style="margin:8px 4px">Tu pourras annuler juste après. Les libellés déplacés servent aussi au classement automatique des prochains imports.</small>`);
+}
+function applyMove() {
+  if ($('#fnewname')) quickAdd(true);
+  const tc = cat(M.cat); if (!tc) { toast('Choisis une catégorie'); return; }
+  const m = txById(), before = [], rules = JSON.parse(JSON.stringify(S.rules));
+  for (const id of M.ids) { const t = m.get(id); if (!t || t.kind === 'transfer' || t.kind !== tc.kind) continue; before.push([id, t.cat, t.adj]); t.cat = tc.id; delete t.adj; if (t.note) learn(t.note, tc.id); }
+  save(); closeSheet(); U.selMode = false; U.sel.clear(); render();
+  const n = before.length;
+  toast(`${n} opération${n > 1 ? 's' : ''} déplacée${n > 1 ? 's' : ''} vers ${fLabel(tc.id, true)}`, () => {
+    const m2 = txById(); for (const [id, c, adj] of before) { const t = m2.get(id); if (!t) continue; t.cat = c; if (adj) t.adj = adj; }
+    S.rules = rules; save(); render(); toast('Déplacement annulé'); });
+}
+
+// Supprime les opérations cochées (avec « Annuler » pendant 6 s : elles reviennent à leur place)
+function delSel() {
+  const ids = U.sel, kept = [], gone = []; S.txs.forEach((t, i) => (ids.has(t.id) ? gone.push([i, t]) : kept.push(t)));
+  S.txs = kept; save(); U.selMode = false; U.sel = new Set(); render();
+  const n = gone.length;
+  toast(`${n} opération${n > 1 ? 's' : ''} supprimée${n > 1 ? 's' : ''}`, () => { for (const [i, t] of gone) S.txs.splice(i, 0, t); save(); render(); toast('Suppression annulée'); });
+}
+
+/* ---------- Déplacer ou fusionner des catégories ----------
+   O = {kind, root (catégorie dont on a ouvert la fiche), src (elle ou une de ses sous-catégories), mode 'move' | 'merge',
+        pick / cat / adding (destination, comme dans la saisie ; TOPX = « en faire une catégorie principale »), group (sous-catégories regroupées)} */
+const TOPX = '__top';
+let O = null;
+const opsOf = id => { const c = cat(id); return S.txs.filter(t => !t.hidden && t.kind !== 'transfer' && (c.parent ? t.cat === id : (topOf(t.cat) || {}).id === id)).length; };
+// Tout ce qui désignait « from » (opérations, récurrences, règles de classement) désigne désormais « to »
+function repoint(from, to) { for (const t of S.txs) if (t.cat === from) t.cat = to; for (const r of S.recs) if (r.cat === from) r.cat = to; for (const r of S.rules) if (r.cat === from) r.cat = to; }
+const dropCat = id => { delete S.budgets[id]; S.cats = S.cats.filter(c => c.id !== id); };
+const addBudget = (from, to) => { const b = (+S.budgets[from] || 0) + (+S.budgets[to] || 0); delete S.budgets[from]; if (b) S.budgets[to] = r2(b); };
+const twinSub = (s, d) => subsOf(d.id).find(x => x.id !== s.id && key(x.name) === key(s.name));
+// Range la sous-catégorie s dans la catégorie d (en dernier), ou la réunit avec celle de même nom
+function putUnder(s, d) { const tw = twinSub(s, d); if (tw) { repoint(s.id, tw.id); dropCat(s.id); return tw; } s.parent = d.id; s.color = d.color; S.cats = S.cats.filter(x => x !== s); S.cats.push(s); return s; }
+function orgSheet(srcId, mode) { const c = cat(srcId); if (!c) return; O = {kind:c.kind, root:c.parent || c.id, src:srcId, mode, pick:null, cat:null, adding:null, group:true}; drawOrg(); }
+function orgText() {
+  const s = cat(O.src), n = opsOf(s.id), nm = `« ${s.name} »`, ops = n === 1 ? 'son opération' : `ses ${n} opérations`, k = subsOf(s.id).length, bud = +S.budgets[s.id] || 0;
+  if (!O.cat) return '';
+  if (O.mode === 'move') {
+    if (O.cat === TOPX) { const tw = tops(O.kind).find(x => key(x.name) === key(s.name)); return tw ? `Il existe déjà une catégorie « ${tw.name} » : ${nm} la rejoint${n ? ', avec ' + ops : ''}.` : `${nm} devient une catégorie à part entière${n ? ', avec ' + ops : ''}.`; }
+    const d = cat(O.cat), tw = twinSub(s, d);
+    let t = tw ? `« ${d.name} » a déjà une sous-catégorie « ${tw.name} » : ${nm} la rejoint${n ? ', avec ' + ops : ''}.` : `${nm} devient ${d.name} › ${s.name}${n ? ', avec ' + ops : ''}.`;
+    if (!s.parent && k) t += O.group ? ` ${k > 1 ? `Ses ${k} sous-catégories y sont regroupées` : 'Sa sous-catégorie y est regroupée'}.` : ` ${k > 1 ? `Ses ${k} sous-catégories passent` : 'Sa sous-catégorie passe'} aussi dans « ${d.name} ».`;
+    if (!s.parent && bud) t += ` Son budget (${money(bud)} par mois) s'ajoute à celui de « ${d.name} ».`;
+    return t;
+  }
+  const d = cat(O.cat), dl = fLabel(d.id, true), dt = topOf(d.id);
+  let t = n ? `${n === 1 ? 'Son opération passe' : `Ses ${n} opérations passent`} dans ${dl}, puis ${nm} est supprimée.` : k && !s.parent ? `${nm} est supprimée (aucune opération).` : `${nm} n'a aucune opération : elle est simplement supprimée.`;
+  if (!s.parent && k) t += d.parent ? ` Ses sous-catégories y sont regroupées.` : ` Ses sous-catégories passent dans « ${d.name} » (réunies avec celles de même nom).`;
+  if (!s.parent && bud) t += ` Son budget (${money(bud)} par mois) s'ajoute à celui de « ${dt.name} ».`;
+  return t;
+}
+function drawOrg() {
+  const keep = scrim.classList.contains('open') ? sheet.scrollTop : 0; setTimeout(() => { sheet.scrollTop = keep; });
+  PK = {st:O, draw:drawOrg, read() {}};
+  const root = cat(O.root); if (!root) { closeSheet(); return; } if (!cat(O.src)) O.src = root.id;
+  const s = cat(O.src), isSub = !!s.parent, mv = O.mode === 'move', subs = subsOf(root.id), n = opsOf(s.id);
+  const ex = new Set([s.id]); if (mv && isSub) ex.add(s.parent);
+  if (O.pick === TOPX ? !(mv && isSub) : O.pick && (ex.has(O.pick) || !cat(O.pick))) { O.pick = O.cat = null; O.adding = null; }
+  if (O.cat && O.cat !== TOPX && (mv ? O.cat !== O.pick : ex.has(O.cat) || !cat(O.cat))) O.cat = O.pick;
+  const k = subsOf(s.id).length, verb = mv ? 'Déplacer' : 'Fusionner';
+  openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>${verb}</b><span style="width:60px"></span></div>
+  ${subs.length ? `<div class="field"><label>Quoi ?</label><div class="chips" style="flex-wrap:wrap"><button class="chip ${s.id === root.id ? 'on' : ''}" data-act="orgsrc" data-id="${esc(root.id)}" aria-pressed="${s.id === root.id}">Toute la catégorie « ${esc(root.name)} »</button>${subs.map(x => `<button class="chip ${s.id === x.id ? 'on' : ''}" data-act="orgsrc" data-id="${esc(x.id)}" aria-pressed="${s.id === x.id}">${esc(x.name)}</button>`).join('')}</div></div>` : ''}
+  <div class="card pad" style="margin-top:12px;display:flex;gap:12px;align-items:center">${badge(topOf(s.id))}<div class="grow"><div class="t1" style="font-weight:600">${catPath(s.id)}</div><div class="t2 wrap">${isSub ? 'Sous-catégorie' : 'Catégorie'} · ${n} opération${n > 1 ? 's' : ''}${k ? ` · ${k} sous-catégorie${k > 1 ? 's' : ''}` : ''}</div></div></div>
+  <div class="seg" style="margin-top:14px"><button data-act="orgmode" data-k="move" class="${mv ? 'on' : ''}">Déplacer</button><button data-act="orgmode" data-k="merge" class="${mv ? '' : 'on'}">Fusionner</button></div>
+  <small class="note" style="margin:8px 4px 0">${mv ? (isSub ? 'Range cette sous-catégorie dans une autre catégorie, avec ses opérations, ou fais-en une catégorie principale.' : 'Range cette catégorie dans une autre : elle devient une de ses sous-catégories, avec ses opérations.') : 'Réunit ses opérations avec celles d\'une autre catégorie (ou sous-catégorie), puis la supprime.'}</small>
+  ${mv && isSub ? `<div class="card" style="margin-top:14px"><button class="row plain pickrow ${O.cat === TOPX ? 'on' : ''}" data-act="orgtop" aria-pressed="${O.cat === TOPX}"><span class="check" aria-hidden="true">✓</span><div class="grow"><div class="t1" style="white-space:normal">En faire une catégorie principale</div><div class="t2 wrap">Elle sort de « ${esc(cat(s.parent).name)} »</div></div></button></div>` : ''}
+  ${catPicker(O, '', {ex, noSubs:mv, noSel:true}).replace('<label>Catégorie</label>', `<label>${mv ? (isSub ? 'Ou la placer dans' : 'La placer dans') : 'Fusionner avec'}</label>`)}
+  ${mv && !isSub && k ? `<div class="field"><label>${k > 1 ? `Ses ${k} sous-catégories` : 'Sa sous-catégorie'}</label><div class="seg"><button data-act="orggrp" data-k="1" class="${O.group ? 'on' : ''}">Regroupées dans «&nbsp;${esc(s.name)}&nbsp;»</button><button data-act="orggrp" data-k="0" class="${O.group ? '' : 'on'}">Gardées à part</button></div></div>` : ''}
+  <div class="card pad orgsum" style="margin-top:16px">${O.cat ? esc(orgText()) : `<span class="t2 wrap">${mv ? 'Choisis où la ranger.' : 'Choisis avec quelle catégorie la fusionner.'}</span>`}</div>
+  <div style="margin-top:14px"><button class="btn" data-act="orggo" ${O.cat ? '' : 'disabled'}>${verb}</button></div>
+  <small class="note" style="margin:8px 4px">Tu pourras annuler juste après. Les budgets, les opérations récurrentes et les règles de classement suivent.</small>`);
+}
+function orgApply() {
+  if ($('#fnewname')) quickAdd(true);
+  const s = cat(O.src), mv = O.mode === 'move'; if (!s || !O.cat || (O.cat !== TOPX && !cat(O.cat))) { toast('Choisis une destination'); return; }
+  const snap = JSON.stringify({cats:S.cats, budgets:S.budgets, rules:S.rules, recs:S.recs}), txc = S.txs.map(t => [t, t.cat]), name = s.name;
+  let msg;
+  if (mv && O.cat === TOPX) { // sous-catégorie → catégorie principale
+    const tw = tops(O.kind).find(x => key(x.name) === key(s.name));
+    if (tw) { repoint(s.id, tw.id); dropCat(s.id); msg = `« ${name} » réunie avec la catégorie « ${tw.name} »`; }
+    else { const p = cat(s.parent); s.color = nextColor(O.kind); s.parent = null; delete s.abbr; S.cats = S.cats.filter(x => x !== s); S.cats.splice(S.cats.indexOf(p) + 1, 0, s); msg = `« ${name} » est maintenant une catégorie`; }
+  } else if (mv) { // vers une autre catégorie (une catégorie principale devient sous-catégorie)
+    const d = cat(O.cat);
+    if (!s.parent) { for (const x of subsOf(s.id)) { if (O.group) { repoint(x.id, s.id); dropCat(x.id); } else putUnder(x, d); } addBudget(s.id, d.id); }
+    const r = putUnder(s, d); msg = r === s ? `« ${name} » déplacée dans « ${d.name} »` : `« ${name} » réunie avec ${d.name} › ${r.name}`;
+  } else { // fusion
+    const d = cat(O.cat);
+    if (!s.parent) { for (const x of subsOf(s.id)) { if (d.parent) { repoint(x.id, d.id); dropCat(x.id); } else putUnder(x, d); } addBudget(s.id, topOf(d.id).id); }
+    repoint(s.id, d.id); dropCat(s.id); msg = `« ${name} » fusionnée avec ${fLabel(d.id, true)}`;
+  }
+  if (U.fcat && U.fcat !== 'none' && !cat(U.fcat.replace(/^=/, ''))) U.fcat = '';
+  save(); closeSheet(); render();
+  toast(msg, () => { Object.assign(S, JSON.parse(snap)); for (const [t, c] of txc) t.cat = c; save(); render(); toast('Modification annulée'); });
 }
 
 /* Comptes */
@@ -659,26 +936,39 @@ function accForm(id) {
 
 /* Catégories */
 function catForm(id) {
-  const c = id ? cat(id) : {name:'', color:COLORS[tops(U.setKind).length % COLORS.length], kind:U.setKind};
+  const c = id ? cat(id) : {name:'', color:nextColor(U.setKind), kind:U.setKind};
   const E = {name:c.name, abbr:c.abbr || '', color:c.color, subs:id ? subsOf(id).map(s => ({id:s.id, name:s.name})) : []};
-  const draw = () => {
+  const sync = () => { if (!$('#cname')) return; E.name = $('#cname').value; E.abbr = $('#cabbr').value.trim().toUpperCase(); sheet.querySelectorAll('[data-si]').forEach(inp => E.subs[+inp.dataset.si].name = inp.value); };
+  // Enregistre la fiche (bouton OK, ou avant d'aller voir ses opérations)
+  const commit = () => { sync(); if (!E.name.trim()) { toast('Donne un nom'); return false; } const v = $('#cnew').value.trim(); if (v) { E.subs.push({id:null, name:v}); $('#cnew').value = ''; }
+    let cid = id; if (id) Object.assign(c, {name:E.name.trim(), color:E.color, abbr:E.abbr}); else { cid = uid(); S.cats.push({id:cid, name:E.name.trim(), kind:c.kind, color:E.color, parent:null, abbr:E.abbr}); }
+    const order = []; for (const s of E.subs) { if (!s.name.trim()) continue; const o = s.id && cat(s.id); if (o) { o.name = s.name.trim(); o.color = E.color; order.push(o.id); } else { const nid = uid(); S.cats.push({id:nid, name:s.name.trim(), kind:c.kind, color:E.color, parent:cid}); order.push(nid); } }
+    const keep = new Set(order); for (const s of subsOf(cid)) if (!keep.has(s.id)) removeCat(s.id, cid);
+    const subObjs = order.map(cat); S.cats = [...S.cats.filter(x => !keep.has(x.id)), ...subObjs]; // l'ordre des sous-catégories suit la fiche
+    save(); return true; };
+  const nOps = f => S.txs.reduce((n, t) => n + (!t.hidden && t.kind !== 'transfer' && catMatch(t, f) ? 1 : 0), 0);
+  const draw = keepScroll => {
+    const y = sheet.scrollTop, all = id ? nOps(id) : 0;
+    const opsRows = all ? [[id, 'Toutes ses opérations', all], ...E.subs.filter(s => s.id && cat(s.id)).map(s => [s.id, '↳ ' + s.name, nOps(s.id)]), ['=' + id, '↳ Sans sous-catégorie', nOps('=' + id)]].filter(r => r[2] > 0) : [];
     openSheet(`<div class="sheethead"><button class="link" data-act="close">Annuler</button><b>${id ? 'Catégorie' : 'Nouvelle catégorie'}</b><button class="link" id="csave" style="font-weight:600">OK</button></div>
     <div style="display:flex;gap:12px;align-items:center;margin-top:8px">${badge({name:E.name || '?', abbr:E.abbr, color:E.color})}<input id="cname" value="${esc(E.name)}" placeholder="Nom de la catégorie"><input id="cabbr" maxlength="2" style="width:64px;text-align:center" value="${esc(E.abbr)}" placeholder="AB" aria-label="Abréviation du badge (2 caractères)"></div>
     <div class="field"><label>Couleur</label><div class="swatches">${COLORS.map(col => `<button data-col="${col}" class="${col === E.color ? 'on' : ''}" style="background:${col}" aria-label="Couleur ${col}"></button>`).join('')}</div></div>
-    <div class="field"><label>Sous-catégories</label>${E.subs.map((s, i) => `<div class="subedit"><input data-si="${i}" value="${esc(s.name)}"><button class="link" style="color:var(--bad)" data-sdel="${i}">Retirer</button></div>`).join('')}
-    <div class="subedit"><input id="cnew" placeholder="Nouvelle sous-catégorie"><button class="link" id="cadd">Ajouter</button></div></div>
-    ${id ? `<div style="margin-top:20px"><button class="btn danger" id="cdel">Supprimer la catégorie</button></div>` : ''}<small class="note" style="margin:8px 4px">Si tu retires une catégorie ou une sous-catégorie déjà utilisée, ses opérations passent dans « Divers ».</small>`);
-    const sync = () => { E.name = $('#cname').value; E.abbr = $('#cabbr').value.trim().toUpperCase(); sheet.querySelectorAll('[data-si]').forEach(inp => E.subs[+inp.dataset.si].name = inp.value); };
-    sheet.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { sync(); E.color = b.dataset.col; draw(); });
-    sheet.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { sync(); E.subs.splice(+b.dataset.sdel, 1); draw(); });
-    $('#cadd').onclick = () => { sync(); const v = $('#cnew').value.trim(); if (v) { E.subs.push({id:null, name:v}); draw(); $('#cnew').focus(); } };
-    $('#csave').onclick = () => { sync(); const v = $('#cnew').value.trim(); if (v) E.subs.push({id:null, name:v}); if (!E.name.trim()) { toast('Donne un nom'); return; }
-      let cid = id; if (id) Object.assign(c, {name:E.name.trim(), color:E.color, abbr:E.abbr}); else { cid = uid(); S.cats.push({id:cid, name:E.name.trim(), kind:c.kind, color:E.color, parent:null, abbr:E.abbr}); }
-      const keep = new Set(); for (const s of E.subs) { if (!s.name.trim()) continue; if (s.id) { const o = cat(s.id); o.name = s.name.trim(); o.color = E.color; keep.add(s.id); } else { const nid = uid(); S.cats.push({id:nid, name:s.name.trim(), kind:c.kind, color:E.color, parent:cid}); keep.add(nid); } }
-      for (const s of subsOf(cid)) if (!keep.has(s.id)) removeCat(s.id, cid);
-      save(); closeSheet(); render(); };
+    <div class="field"><label>Sous-catégories${E.subs.length > 1 ? ' · maintiens ≡ pour changer l\'ordre' : ''}</label><div data-sort="sub">${E.subs.map((s, i) => `<div class="subedit" data-drag="${i}"><input data-si="${i}" value="${esc(s.name)}" aria-label="Sous-catégorie ${i + 1}"><button class="link" style="color:var(--bad)" data-sdel="${i}">Retirer</button>${E.subs.length > 1 ? `<span class="handle" title="Glisser pour déplacer">${GRIP}</span>` : ''}</div>`).join('')}</div>
+    <div class="subedit"><input id="cnew" placeholder="Nouvelle sous-catégorie" enterkeyhint="done"><button class="link" id="cadd">Ajouter</button></div></div>
+    ${opsRows.length ? `<h2 style="margin:22px 4px 7px">Ses opérations</h2><div class="card">${opsRows.map(([f, l, n]) => `<button class="row plain" data-catops="${esc(f)}"><div class="grow t1">${esc(l)}</div><span class="t2 num">${n}</span><span class="chev">›</span></button>`).join('')}</div><small class="note" style="margin:6px 4px 0">Touche une ligne pour voir ces opérations et en déplacer une partie, ou toutes, vers une autre catégorie.</small>` : ''}
+    ${id ? `<h2 style="margin:22px 4px 7px">Organiser</h2><div class="card"><button class="row plain" data-org="move"><div class="grow"><div class="t1">Déplacer…</div><div class="t2 wrap">La ranger dans une autre catégorie, ou sortir une de ses sous-catégories</div></div><span class="chev">›</span></button><button class="row plain" data-org="merge"><div class="grow"><div class="t1">Fusionner…</div><div class="t2 wrap">La réunir, ou une de ses sous-catégories, avec une autre catégorie</div></div><span class="chev">›</span></button></div>
+    <div style="margin-top:20px"><button class="btn danger" id="cdel">Supprimer la catégorie</button></div>` : ''}<small class="note" style="margin:8px 4px">Si tu retires une catégorie ou une sous-catégorie déjà utilisée, ses opérations passent dans « Divers ».</small>`);
+    if (keepScroll) sheet.scrollTop = y;
+    sheet.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { sync(); E.color = b.dataset.col; draw(true); });
+    sheet.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { sync(); E.subs.splice(+b.dataset.sdel, 1); draw(true); });
+    const add = () => { sync(); const v = $('#cnew').value.trim(); if (v) { E.subs.push({id:null, name:v}); draw(true); $('#cnew').focus(); } };
+    $('#cadd').onclick = add; $('#cnew').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } };
+    $('#csave').onclick = () => { if (commit()) { closeSheet(); render(); } };
+    sheet.querySelectorAll('[data-catops]').forEach(b => b.onclick = () => { if (commit()) selectOps(b.dataset.catops, U.tab === 'cats' ? 'cats' : 'home'); });
+    sheet.querySelectorAll('[data-org]').forEach(b => b.onclick = () => { if (commit()) { render(); orgSheet(id, b.dataset.org); } });
     if (id) $('#cdel').onclick = () => ask(`Supprimer « ${c.name} » et ses sous-catégories ?`, 'Supprimer', () => { const fb = fallbackCat(c.kind, id); for (const s of subsOf(id)) removeCat(s.id, fb); removeCat(id, fb); save(); render(); });
   };
+  DROP.sub = (from, to) => { sync(); const [m] = E.subs.splice(from, 1); E.subs.splice(to, 0, m); draw(true); };
   draw();
 }
 function fallbackCat(kind, exclude) { let d = tops(kind).find(c => c.name === 'Divers' && c.id !== exclude); if (!d) { d = {id:uid(), name:'Divers', kind, color:'#8e8e93', parent:null}; S.cats.push(d); } return (subsOf(d.id).find(s => s.name === 'Autres') || d).id; }
@@ -971,11 +1261,21 @@ let P = {}; try { P = JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e)
 const saveP = () => { try { localStorage.setItem(UIKEY, JSON.stringify(P)); } catch (e) {} };
 // Nouveautés de chaque version : [emoji, titre, explication]
 const CHANGELOG = [
+  ['1.7.0', '15/12/2026', [
+    ['➕', 'Ajout rapide', "En saisissant une opération, « + Ajouter » crée une sous-catégorie et la tuile « + Nouvelle » une catégorie, sans quitter la saisie."],
+    ['🗂️', 'Page Catégories', "Réglages → Gérer les catégories ouvre une page dédiée, où tout se modifie : noms, couleurs, sous-catégories."],
+    ['↕️', 'Glisser-déposer', "Maintiens la poignée ≡ et fais glisser une catégorie, ou une sous-catégorie dans sa fiche, pour changer l'ordre. Il est repris partout."],
+    ['☑️', 'Sélection multiple', "Opérations → Sélectionner : coche des opérations, ou « Tout sélectionner », puis « Changer de catégorie ». Le choix « Tout » affiche toutes les dates."],
+    ['⚡', 'Raccourci', "Dans la fiche d'une catégorie, « Ses opérations » ouvre directement ses opérations, toutes cochées, prêtes à être déplacées."],
+    ['🗑️', 'Suppression multiple', "En mode Sélectionner, la corbeille supprime d'un coup les opérations cochées (virements compris). « Annuler » les fait revenir."],
+    ['📂', 'Déplacer une catégorie', "Fiche d'une catégorie → Déplacer : range-la dans une autre (elle devient une sous-catégorie), ou change une sous-catégorie de catégorie, ou fais-en une catégorie principale."],
+    ['🔀', 'Fusionner', "Fiche d'une catégorie → Fusionner : ses opérations, sous-catégories et budget rejoignent l'autre catégorie. « Annuler » remet tout comme avant."]]],
   ['1.6.1', '14/12/2026', [
     ['🛡️', 'Stockage protégé', "L'app demande au système de protéger ses données contre l'effacement automatique."],
     ['💾', 'Rappel de sauvegarde', "S'il y a eu des modifications, un bandeau propose de sauvegarder tous les 7 jours (réglable). Choisis « Enregistrer dans Fichiers » → iCloud Drive."],
     ['📱', 'Onglet ou app ?', "Un avertissement s'affiche si l'app est ouverte dans un onglet du navigateur au lieu de l'icône de l'écran d'accueil."],
-    ['🔍', 'État de la sécurité', "Réglages → Sauvegarde et sécurité montre la dernière sauvegarde et l'état de la protection."]]],
+    ['🔍', 'État de la sécurité', "Réglages → Sauvegarde et sécurité montre la dernière sauvegarde et l'état de la protection."],
+    ['↩️', 'Bouton retour (Android)', "Le bouton ou le geste retour ferme la fenêtre ouverte ou revient à l'Accueil, au lieu de quitter l'app."]]],
   ['1.6.0', '14/12/2026', [
     ['🔎', 'Sous-catégories cliquables', "Sur l'Accueil, touche une catégorie puis une sous-catégorie : tu arrives directement sur ses opérations. Le bouton ‹ Accueil te ramène où tu étais."],
     ['🗂️', 'Filtre par sous-catégorie', "Dans Opérations, le filtre des catégories propose aussi les sous-catégories."],
@@ -993,7 +1293,7 @@ const CHANGELOG = [
 ];
 const pop = document.createElement('div'); pop.className = 'pop'; document.body.appendChild(pop);
 let tourI = -1;
-function closePop() { pop.className = 'pop'; pop.innerHTML = ''; tourI = -1; }
+function closePop() { pop.className = 'pop'; pop.innerHTML = ''; tourI = -1; syncGuard(); }
 function whatsNew(all) {
   const seen = P.seen ? vnum(P.seen) : vnum(APP_VERSION) - 1, cur = vnum(APP_VERSION);
   const list = all ? CHANGELOG : CHANGELOG.filter(([v]) => vnum(v) > seen && vnum(v) <= cur).slice(0, 3);
@@ -1002,26 +1302,26 @@ function whatsNew(all) {
     <h3 id="poptitle" style="text-align:center">${all ? 'Nouveautés' : 'Quoi de neuf ?'}</h3><div class="t2" style="text-align:center">Version ${esc(APP_VERSION)}</div>
     <div class="popbody">${list.map(([v, d, items]) => `${all || list.length > 1 ? `<div class="popver">Version ${esc(v)} · ${esc(d)}</div>` : ''}${items.map(([e, t, x]) => `<div class="newitem"><span class="ne" aria-hidden="true">${e}</span><div><b>${esc(t)}</b><div class="t2 wrap">${esc(x)}</div></div></div>`).join('')}`).join('')}</div>
     <button class="btn" data-pop="ok">C'est noté</button>${!all && !P.tuto ? '<button class="link" data-pop="tour" style="width:100%">Voir le tutoriel</button>' : ''}</div>`;
-  pop.className = 'pop open center';
+  pop.className = 'pop open center'; syncGuard();
 }
 const TOUR = [
   {title:'Bienvenue 👋', text:"Mes finances t'aide à suivre tes dépenses et tes revenus au quotidien. Petite visite des onglets, en une minute."},
   {tab:'home', el:'.avail', title:'Disponible', text:"L'argent que tu peux dépenser : le total des comptes que tu choisis, sans l'épargne. Touche la carte pour choisir les comptes."},
   {tab:'home', el:'#tabs [data-tab=home]', title:'Accueil', text:"Le solde du mois ou de l'année (Mois / Année) et la répartition par catégorie. Touche une catégorie, puis une sous-catégorie pour voir ses opérations."},
-  {tab:'home', el:'#tabs .add span', round:1, title:'Ajouter', text:"Le + ajoute une dépense, un revenu ou un virement en quelques secondes, même payé dans une autre devise."},
-  {tab:'list', el:'#tabs [data-tab=list]', title:'Opérations', text:"Tout l'historique, jour par jour. Cherche et filtre par type, catégorie ou compte. Touche une opération pour la modifier ou la supprimer."},
+  {tab:'home', el:'#tabs .add span', round:1, title:'Ajouter', text:"Le + ajoute une dépense, un revenu ou un virement en quelques secondes, même payé dans une autre devise. Il manque une sous-catégorie ? « + Ajouter » la crée sur place."},
+  {tab:'list', el:'#tabs [data-tab=list]', title:'Opérations', text:"Tout l'historique, jour par jour. Cherche et filtre par type, catégorie ou compte. Touche une opération pour la modifier, ou « Sélectionner » pour en reclasser plusieurs d'un coup."},
   {tab:'accounts', sub:'accounts', el:'#tabs [data-tab=accounts]', title:'Suivi', text:"Comptes : soldes, patrimoine et graphiques sur 12 mois. Budgets : un budget par catégorie et ce qu'il te reste à dépenser."},
-  {tab:'more', el:'#tabs [data-tab=more]', title:'Réglages', text:"Comptes, catégories, opérations récurrentes, devises, import du relevé bancaire ou de l'ancienne app, et sauvegarde."},
+  {tab:'more', el:'#tabs [data-tab=more]', title:'Réglages', text:"Comptes, catégories (ordre, couleurs, sous-catégories), opérations récurrentes, devises, import du relevé bancaire ou de l'ancienne app, et sauvegarde."},
   {tab:'home', title:"C'est parti 🎉", text:"Tes données restent uniquement sur ce téléphone : pense à exporter une sauvegarde de temps en temps (Réglages → Sauvegarde). Tu peux revoir ce tutoriel dans Réglages → Aide."},
 ];
-function startTour() { tourI = 0; U.back = null; U.open = null; showStep(); }
+function startTour() { tourI = 0; U.back = null; U.open = null; U.selMode = false; U.sel.clear(); U.allTime = false; showStep(); }
 function showStep() {
   const s = TOUR[tourI], last = tourI === TOUR.length - 1;
   if (s.tab) U.tab = s.tab; if (s.sub) U.sub = s.sub; render(); scrollTo(0, 0);
   pop.innerHTML = `<div class="spot"></div><i class="arrow"></i><div class="popcard" role="dialog" aria-modal="true" aria-labelledby="poptitle"><div class="dots" aria-label="Étape ${tourI + 1} sur ${TOUR.length}">${TOUR.map((_, i) => `<i class="${i === tourI ? 'on' : ''}"></i>`).join('')}</div>
     <h3 id="poptitle">${esc(s.title)}</h3><p>${esc(s.text)}</p>
     <div class="tourbtns">${tourI ? '<button class="link" data-pop="prev">Précédent</button>' : '<button class="link" data-pop="skip">Passer</button>'}<button class="btn" data-pop="${last ? 'done' : 'next'}">${last ? 'Terminer' : 'Suivant'}</button></div></div>`;
-  pop.className = 'pop open' + (s.el ? ' tour' : ' center'); placeTour();
+  pop.className = 'pop open' + (s.el ? ' tour' : ' center'); placeTour(); syncGuard();
 }
 function placeTour() {
   if (tourI < 0) return; const s = TOUR[tourI], t = s.el && document.querySelector(s.el);
@@ -1043,17 +1343,63 @@ function popAct(a) {
   else if (a === 'skip' || a === 'done') endTour();
 }
 
+/* ---------- Bouton « retour » d'Android (et geste retour) ----------
+   Tant qu'une fenêtre est ouverte ou qu'on n'est pas sur l'Accueil, une étape d'historique « garde » est ajoutée :
+   le retour ferme alors la fenêtre ou revient à l'Accueil, au lieu de quitter l'app. */
+const canGoBack = () => pop.classList.contains('open') || scrim.classList.contains('open') || U.tab !== 'home';
+let dropGuard = false;
+function syncGuard() {
+  const g = history.state && history.state.mfGuard;
+  if (canGoBack() && !g) history.pushState({mfGuard:1}, '');
+  else if (!canGoBack() && g && !dropGuard) { dropGuard = true; history.back(); }
+}
+addEventListener('popstate', () => {
+  if (dropGuard) { dropGuard = false; syncGuard(); return; }
+  if (pop.classList.contains('open')) popAct(tourI >= 0 ? 'skip' : 'ok');
+  else if (scrim.classList.contains('open')) closeSheet();
+  else if (U.selMode) { U.selMode = false; U.sel.clear(); render(); }
+  else if (U.back) goBack();
+  else if (U.tab === 'cats') { U.tab = 'more'; render(); scrollTo(0, U.moreY || 0); }
+  else if (U.tab !== 'home') { U.tab = 'home'; U.open = null; U.allTime = false; render(); scrollTo(0, 0); }
+  syncGuard();
+});
+// Revient d'où l'on venait (Accueil ou page Catégories) quand on avait ouvert Opérations filtrées
+function goBack() { const bk = U.back || {}; Object.assign(U, {back:null, fcat:'', kind:'all', selMode:false, allTime:false}); U.sel.clear(); U.tab = bk.tab || 'home'; render(); scrollTo(0, bk.y || 0); }
+if (history.state && history.state.mfGuard) history.replaceState(null, '');
+
 /* ---------- Événements ---------- */
 document.addEventListener('click', e => {
   const pb = e.target.closest('[data-pop]'); if (pb) { popAct(pb.dataset.pop); return; } if (pop.contains(e.target)) return;
-  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.open = null; render(); scrollTo(0, 0); return; }
+  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { if (tab.dataset.goto === 'cats') U.moreY = scrollY; U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.selMode = false; U.sel.clear(); U.allTime = false; U.open = null; render(); scrollTo(0, 0); return; }
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
-  if (sheet.contains(b) && F && ['fkind', 'fpick', 'fsub'].includes(a)) readForm();
+  if (sheet.contains(b) && PK && ['fkind', 'fpick', 'fsub', 'fnewcat', 'fnewsub', 'faddx'].includes(a)) PK.read();
   switch (a) {
     case 'prev': U.month = shiftMonth(U.month, U.per === 'year' ? -12 : -1); U.open = null; render(); break;
     case 'next': U.month = shiftMonth(U.month, U.per === 'year' ? 12 : 1); U.open = null; render(); break;
-    case 'gosub': U.back = {y:scrollY}; U.fcat = id; U.kind = U.brk; U.facc = ''; U.q = ''; U.tab = 'list'; render(); scrollTo(0, 0); break;
-    case 'back': { const y = U.back ? U.back.y : 0; U.back = null; U.fcat = ''; U.kind = 'all'; U.tab = 'home'; render(); scrollTo(0, y); break; }
+    case 'gosub': U.back = {tab:'home', y:scrollY}; U.fcat = id; U.kind = U.brk; U.facc = ''; U.q = ''; U.allTime = false; U.selMode = false; U.tab = 'list'; render(); scrollTo(0, 0); break;
+    case 'back': goBack(); break;
+    case 'catsback': U.tab = 'more'; render(); scrollTo(0, U.moreY || 0); break;
+    case 'selmode': U.selMode = true; U.sel.clear(); render(); break;
+    case 'seldone': U.selMode = false; U.sel.clear(); render(); break;
+    case 'seltx': { const t = S.txs.find(x => x.id === id); if (!t) break;
+      const k = selKind(); if (k && k !== t.kind) { toast(`Une seule sorte à la fois : ici, des ${KIND_N[k]}s`); break; }
+      if (U.sel.has(id)) U.sel.delete(id); else U.sel.add(id);
+      paintSel(); break; }
+    case 'selall': { const tx = listTx(), c = selCand(tx);
+      if (!c.length) { toast('Aucune opération à sélectionner ici'); break; }
+      if (allSelected(tx)) U.sel.clear(); else { for (const t of c) U.sel.add(t.id); if (c[0].kind !== 'transfer' && tx.some(t => t.kind !== 'transfer' && !t.adj && t.kind !== c[0].kind)) toast(c[0].kind === 'expense' ? 'Dépenses sélectionnées (les revenus se reclassent à part)' : 'Revenus sélectionnés (les dépenses se reclassent à part)'); }
+      paintSel(); break; }
+    case 'showmore': U.lim += 300; render(); break;
+    case 'selmove': moveSheet(); break;
+    case 'movego': applyMove(); break;
+    case 'seldel': { const n = U.sel.size, k = selKind(); if (!n) break;
+      ask(`Supprimer ${n > 1 ? 'ces ' + n + ' ' + KIND_N[k] + 's' : (k === 'expense' ? 'cette ' : 'ce ') + KIND_N[k]} ? Tu pourras annuler juste après.`, n > 1 ? `Supprimer les ${n}` : 'Supprimer', delSel); break; }
+    case 'orgsrc': O.src = id; O.adding = null; drawOrg(); break;
+    case 'orgmode': O.mode = b.dataset.k; O.adding = null; drawOrg(); break;
+    case 'orgtop': O.pick = O.cat = TOPX; O.adding = null; drawOrg(); break;
+    case 'orggrp': O.group = b.dataset.k === '1'; drawOrg(); break;
+    case 'orggo': orgApply(); break;
+    case 'undo': { const f = toast.undo; toast.undo = null; $('#toast').style.display = 'none'; if (f) f(); break; }
     case 'clrcat': U.fcat = ''; render(); break;
     case 'tour': startTour(); break;
     case 'bksnooze': S.bkSnooze = Date.now() + 864e5; save(true); render(); toast('Rappel demain'); break;
@@ -1062,7 +1408,7 @@ document.addEventListener('click', e => {
     case 'persist': U.persist = null; render(); askPersist().then(() => { render(); toast(U.persist === true ? 'Stockage protégé' : 'iOS a refusé pour le moment'); }); break;
     case 'news': whatsNew(true); break;
     case 'sub': U.sub = b.dataset.k; render(); scrollTo(0, 0); break;
-    case 'per': U.per = b.dataset.k; U.open = null; render(); break;
+    case 'per': if (b.dataset.k === 'all') U.allTime = true; else { U.allTime = false; U.per = b.dataset.k; } U.open = null; render(); break;
     case 'balmode': U.balMode = b.dataset.k; render(); break;
     case 'availpick': availSheet(); break;
     case 'brk': U.brk = b.dataset.k; U.open = null; render(); break;
@@ -1072,9 +1418,13 @@ document.addEventListener('click', e => {
     case 'new': txForm(); break;
     case 'edit': txForm(S.txs.find(t => t.id === id)); break;
     case 'close': closeSheet(); break;
-    case 'fkind': if (F.kind !== b.dataset.k) { F.kind = b.dataset.k; F.cat = null; F.pick = null; } drawForm(); break;
-    case 'fpick': F.pick = id; const ss = subsOf(id); F.cat = ss.some(s => s.id === F.cat) ? F.cat : id; drawForm(); break;
-    case 'fsub': F.cat = id; drawForm(); break;
+    case 'fkind': if (F.kind !== b.dataset.k) { F.kind = b.dataset.k; F.cat = null; F.pick = null; F.adding = null; } drawForm(); break;
+    case 'fpick': { const st = PK.st; st.pick = id; st.adding = null; st.cat = subsOf(id).some(s => s.id === st.cat) ? st.cat : id; PK.draw(); break; }
+    case 'fsub': { const st = PK.st; st.cat = st.cat === id ? st.pick : id; PK.draw(); break; }
+    case 'fnewcat': PK.st.adding = 'cat'; PK.draw(); focusNew(); break;
+    case 'fnewsub': PK.st.adding = 'sub'; PK.draw(); focusNew(); break;
+    case 'faddok': quickAdd(); break;
+    case 'faddx': PK.st.adding = null; PK.draw(); break;
     case 'savetx': saveTx(); break;
     case 'deltx': ask('Supprimer cette opération ?', 'Supprimer', () => { S.txs = S.txs.filter(t => t.id !== F.id); save(); render(); toast('Supprimée'); }); break;
     case 'acc': accForm(id); break;
@@ -1108,7 +1458,7 @@ $('#fileCsv').addEventListener('change', async e => { const f = e.target.files[0
 $('#fileMmb').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await startMmb(f); } catch (err) { toast(err.message || 'Lecture impossible'); } });
 $('#fileJson').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const d = JSON.parse(await f.text()); if (!d.cats || !d.txs) throw 0; ask(`Remplacer les données actuelles par cette sauvegarde (${d.txs.length} opérations) ?`, 'Restaurer', () => { S = d; migrate(); S.chg = 0; save(true); render(); toast('Sauvegarde restaurée'); }); } catch (err) { toast('Fichier de sauvegarde invalide'); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('open')) { popAct(tourI >= 0 ? 'skip' : 'ok'); return; } if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('open')) { popAct(tourI >= 0 ? 'skip' : 'ok'); return; } if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); if (e.key === 'Enter' && e.target.id === 'fnewname' && !e.isComposing) { e.preventDefault(); quickAdd(); } });
 
 if (!storageOk) S.demo = S.demo;
 const vnum = v => String(v).split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
@@ -1121,7 +1471,7 @@ async function checkVersion(manual) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(false); });
 migrate(); freezeEur();
 setTimeout(() => checkVersion(false), 800);
-if (firstRun) setTimeout(startTour, 400);
+if (firstRun && !P.tuto) setTimeout(startTour, 400);
 else if (!P.seen || vnum(P.seen) < vnum(APP_VERSION)) setTimeout(() => whatsNew(false), 400);
 const nGen = runRecurring();
 if (usedCurs().length && S.rates.date !== today() && navigator.onLine !== false) fetchRates().then(ok => ok && render()); save(true); render(); askPersist(); if (nGen) toast(`${nGen} opération${nGen > 1 ? 's' : ''} récurrente${nGen > 1 ? 's' : ''} ajoutée${nGen > 1 ? 's' : ''}`);
