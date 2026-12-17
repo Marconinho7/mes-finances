@@ -193,6 +193,9 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 .dragrow .rowtap:active{opacity:.55}
 .handle{flex:none;width:52px;align-self:stretch;display:grid;place-items:center;color:var(--ink3);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .handle svg{width:22px;height:22px;pointer-events:none}
+.archrow .badge{filter:grayscale(1);opacity:.55}.archrow .t1{color:var(--ink2)}
+.balcard{display:flex;align-items:center;gap:12px}\n.num.out,.num.out.pos{color:var(--ink3)}
+[data-sort=acc] .handle{width:40px}[data-sort=acc] .rowtap{gap:10px}
 .subedit .handle{width:44px;min-height:44px}
 body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .lift{z-index:4;background:var(--card);box-shadow:0 10px 28px #00000040;border-radius:12px}
@@ -254,7 +257,7 @@ body.selmode nav.tabs{visibility:hidden}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.8.1', APP_DATE = '16/12/2026';
+const APP_VERSION = '1.8.2', APP_DATE = '17/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -455,7 +458,10 @@ const autoIcon = a => { const n = norm(a.name), bill = {USD:'💵', GBP:'💷', 
   return /pargne|saving|poupan|livret|tirelire/.test(n) ? '🐷' : /espece|cash|dinheiro|liquide|numeraire|carteira/.test(n) ? bill || '💶' : /carte|card|cartao/.test(n) ? '💳' : /invest|bourse|\bpea\b|stock|bolsa|acoes|titres/.test(n) ? '📈' : bill || '🏦'; };
 const accIcon = a => a.icon || autoIcon(a), accColor = a => a.color || '#8e8e93';
 const accBadge = (a, sm) => `<span class="badge emo${sm ? ' sm' : ''}" style="background:${esc(accColor(a))}" aria-hidden="true">${esc(accIcon(a))}</span>`;
-const accLabel = id => { const a = S.accounts.find(x => x.id === id); return a ? accIcon(a) + ' ' + a.name : '—'; };
+// Lignes qui regroupent des informations (Disponible, sous une opération) : seulement l'icône du compte (HTML), son nom lu par les lecteurs d'écran.
+// Le nom revient si un autre compte a la même icône, pour ne pas les confondre.
+const accMini = id => { const a = S.accounts.find(x => x.id === id); if (!a) return '—'; const ic = accIcon(a);
+  return S.accounts.some(x => x !== a && accIcon(x) === ic) ? esc(ic + ' ' + a.name) : `<span class="accmini" role="img" aria-label="${esc(a.name)}" title="${esc(a.name)}">${esc(ic)}</span>`; };
 const catPath = id => { const c = cat(id); if (!c) return esc(T('Non classé')); const t = topOf(id); return t === c ? esc(c.name) : `${esc(t.name)} <span class="chev">›</span> ${esc(c.name)}`; };
 
 /* ---------- Récurrences ---------- */
@@ -473,12 +479,15 @@ function runRecurring() {
 
 /* ---------- Calculs ---------- */
 const inMonth = (m) => S.txs.filter(t => !t.hidden && t.date.startsWith(m));
-const sum = (arr, kind) => arr.reduce((s, t) => s + (t.kind === kind && !t.adj ? eurOf(t) : 0), 0);
+// Comptes archivés retirés des graphiques et des totaux (1.9.1) : leurs dépenses et revenus ne comptent nulle part
+const outIds = () => new Set(S.accounts.filter(a => a.noStats).map(a => a.id));
+const isOut = (t, o = outIds()) => t.kind !== 'transfer' && o.has(t.acc);
+const sum = (arr, kind) => { const o = outIds(); return arr.reduce((s, t) => s + (t.kind === kind && !t.adj && !o.has(t.acc) ? eurOf(t) : 0), 0); };
 function balance(accId) { const a = S.accounts.find(x => x.id === accId); let b = a ? +a.initial || 0 : 0;
   for (const t of S.txs) { if (t.kind === 'income' && t.acc === accId) b += t.amount; if (t.kind === 'expense' && t.acc === accId) b -= t.amount; if (t.kind === 'transfer') { if (t.acc === accId) b -= t.amount; if (t.acc2 === accId) b += t.amount2 ?? t.amount; } }
   return b; }
-function byTop(arr, kind) { const m = new Map(); for (const t of arr) if (t.kind === kind && !t.adj) { const tp = topOf(t.cat); const k = tp ? tp.id : 'none'; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
-function bySub(arr, topId) { const m = new Map(); for (const t of arr) { if (t.adj) continue; const tp = topOf(t.cat); if ((tp ? tp.id : 'none') !== topId) continue; const k = !tp ? 'none' : t.cat === tp.id ? '=' + tp.id : t.cat; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
+function byTop(arr, kind) { const m = new Map(), o = outIds(); for (const t of arr) if (t.kind === kind && !t.adj && !o.has(t.acc)) { const tp = topOf(t.cat); const k = tp ? tp.id : 'none'; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
+function bySub(arr, topId) { const m = new Map(), o = outIds(); for (const t of arr) { if (t.adj || o.has(t.acc)) continue; const tp = topOf(t.cat); if ((tp ? tp.id : 'none') !== topId) continue; const k = !tp ? 'none' : t.cat === tp.id ? '=' + tp.id : t.cat; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
 // Filtre de catégorie : id d'une catégorie (principale ou sous-catégorie), '=id' (catégorie sans sous-catégorie) ou 'none' (non classé)
 function fLabel(f, full) { if (f === 'none') return T('Non classé'); if (f[0] === '=') { const c = cat(f.slice(1)); return (full && c ? c.name + ' › ' : '') + T('Sans sous-catégorie'); } const c = cat(f); if (!c) return '?'; const tp = c.parent ? cat(c.parent) : null; return full && tp ? tp.name + ' › ' + c.name : c.name; }
 function catMatch(t, f) { if (f === 'none') return t.kind !== 'transfer' && !t.adj && !topOf(t.cat); if (f[0] === '=') return t.cat === f.slice(1); const c = cat(f); if (!c) return false; if (c.parent) return t.cat === f; const tp = topOf(t.cat); return !!tp && tp.id === f; }
@@ -497,12 +506,12 @@ function txRow(t, sel) {
   const c = cat(t.cat), isT = t.kind === 'transfer';
   // sel : absent (ligne normale), 'on' / 'off' (mode sélection), 'dis' (pas sélectionnable)
   const open = sel ? `<button class="row selrow${sel === 'on' ? ' on' : ''}${sel === 'dis' ? ' dis' : ''}" data-act="seltx" data-id="${esc(t.id)}" data-k="${t.kind}" aria-pressed="${sel === 'on'}"${sel === 'dis' ? ' aria-disabled="true"' : ''}><span class="check" aria-hidden="true">✓</span>` : `<button class="row" data-act="edit" data-id="${esc(t.id)}">`;
-  if (t.adj) { const ac = accCur(t.acc); return `${open}<span class="badge${sel ? ' sm' : ''}" style="background:var(--fill);color:var(--ink2)">±</span><div class="grow"><div class="t1">${esc(t.note || T('Correction de solde'))}</div><div class="t2">${T('Correction de solde')}${S.accounts.length > 1 ? ' · ' + esc(accLabel(t.acc)) : ''}</div></div><span class="num" style="color:var(--ink2)">${t.kind === 'income' ? '+' : '−'}${money(t.amount, ac)}</span></button>`; }
+  if (t.adj) { const ac = accCur(t.acc); return `${open}<span class="badge${sel ? ' sm' : ''}" style="background:var(--fill);color:var(--ink2)">±</span><div class="grow"><div class="t1">${esc(t.note || T('Correction de solde'))}</div><div class="t2">${t.note || S.accounts.length < 2 ? T('Correction de solde') + (S.accounts.length > 1 ? ' · ' : '') : ''}${S.accounts.length > 1 ? accMini(t.acc) : ''}</div></div><span class="num" style="color:var(--ink2)">${t.kind === 'income' ? '+' : '−'}${money(t.amount, ac)}</span></button>`; }
   const title = isT ? T('Virement') : (t.note || (c ? c.name : T('Non classé')));
-  const sub = isT ? `${esc(accLabel(t.acc))} → ${esc(accLabel(t.acc2))}` : `<span class="path">${catPath(t.cat)}</span>${S.accounts.length > 1 ? ' · ' + esc(accLabel(t.acc)) : ''}`;
+  const sub = isT ? `${accMini(t.acc)} → ${accMini(t.acc2)}` : `<span class="path">${catPath(t.cat)}</span>${S.accounts.length > 1 ? ' · ' + accMini(t.acc) : ''}`;
   const ac = accCur(t.acc), shown = t.fx || {amt:t.amount, cur:ac};
   const amt = isT ? `<span class="num" style="color:var(--ink2)">${money(t.amount, ac)}${t.amount2 != null && accCur(t.acc2) !== ac ? `<div class="t2 num">→ ${money(t.amount2, accCur(t.acc2))}</div>` : ''}</span>`
-    : `<span class="num ${t.kind === 'income' ? 'pos' : ''}">${t.kind === 'income' ? '+' : '−'}${money(shown.amt, shown.cur)}${shown.cur !== 'EUR' ? `<div class="t2 num">≈ ${money(eurOf(t))}</div>` : ''}</span>`;
+    : `<span class="num ${t.kind === 'income' ? 'pos' : ''}${isOut(t) ? ' out' : ''}">${t.kind === 'income' ? '+' : '−'}${money(shown.amt, shown.cur)}${shown.cur !== 'EUR' ? `<div class="t2 num">≈ ${money(eurOf(t))}</div>` : ''}</span>`;
   return `${open}${badge(isT ? null : topOf(t.cat), !!sel)}<div class="grow"><div class="t1">${esc(title)}${t.rec ? ' <span class="t2">↻</span>' : ''}</div><div class="t2">${sub}</div></div>${amt}</button>`;
 }
 function render() {
@@ -516,14 +525,15 @@ function render() {
   if (U.tab === 'accounts' && U.sub === 'accounts') { drawEvo(); drawBal(); }
   syncGuard();
 }
-const availAccs = () => S.accounts.filter(a => a.avail !== false);
+const actAccs = () => S.accounts.filter(a => !a.arch);
+const availAccs = () => S.accounts.filter(a => a.avail !== false && !a.arch);
 const eurBal = a => toEur(balance(a.id), a.cur) ?? 0;
 function availCard() { const acc = availAccs(), tot = acc.reduce((s, a) => s + eurBal(a), 0);
-  return `<button class="avail" data-act="availpick"><span class="lbl">${T('Disponible')}</span><span class="abig">${tot < 0 ? '−' : ''}${money(Math.abs(tot))}</span><span class="asub">${acc.length ? acc.map(a => esc(accIcon(a) + ' ' + a.name)).join(' + ') : T('Aucun compte choisi')} · <u>${T('choisir')}</u></span></button>`; }
+  return `<button class="avail" data-act="availpick"><span class="lbl">${T('Disponible')}</span><span class="abig">${tot < 0 ? '−' : ''}${money(Math.abs(tot))}</span><span class="asub">${acc.length ? acc.map(a => accMini(a.id)).join(' + ') : T('Aucun compte choisi')} · <u>${T('choisir')}</u></span></button>`; }
 function availSheet() {
   openSheet(`<div class="sheethead"><span style="width:60px"></span><b>${T('Solde disponible')}</b><button class="link" data-act="close" style="font-weight:600">OK</button></div>
   <p class="t2" style="white-space:normal;margin:6px 4px 12px">${T('Choisis les comptes à additionner dans « Disponible », par exemple ton compte courant et tes espèces, mais pas ton épargne.')}</p>
-  <div class="card">${S.accounts.map(a => `<label class="row plain"><input type="checkbox" data-avail="${esc(a.id)}" ${a.avail !== false ? 'checked' : ''} style="width:24px;min-height:0;flex:none">${accBadge(a, 1)}<div class="grow t1">${esc(a.name)}</div><span class="num">${money(balance(a.id), a.cur)}</span></label>`).join('')}</div>`);
+  <div class="card">${actAccs().map(a => `<label class="row plain"><input type="checkbox" data-avail="${esc(a.id)}" ${a.avail !== false ? 'checked' : ''} style="width:24px;min-height:0;flex:none">${accBadge(a, 1)}<div class="grow t1">${esc(a.name)}</div><span class="num">${money(balance(a.id), a.cur)}</span></label>`).join('')}</div>`);
   sheet.querySelectorAll('[data-avail]').forEach(c => c.onchange = () => { const a = S.accounts.find(x => x.id === c.dataset.avail); a.avail = c.checked; save(); render(); });
 }
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
@@ -607,7 +617,7 @@ function drawEvo() {
 function balAt(accs, date) { let tot = 0; for (const a of accs) { let b = +a.initial || 0; for (const t of S.txs) { if (t.date > date) continue; if (t.kind === 'income' && t.acc === a.id) b += t.amount; else if (t.kind === 'expense' && t.acc === a.id) b -= t.amount; else if (t.kind === 'transfer') { if (t.acc === a.id) b -= t.amount; if (t.acc2 === a.id) b += t.amount2 ?? t.amount; } } tot += toEur(b, a.cur) ?? 0; } return tot; }
 function drawBal() {
   const box = $('#bal'); if (!box) return; const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
-  const W = box.clientWidth, H = box.clientHeight, ml = 44, mr = 10, mb = 22, mt = 14, end = today().slice(0, 7), accs = U.balMode === 'avail' ? availAccs() : S.accounts;
+  const W = box.clientWidth, H = box.clientHeight, ml = 44, mr = 10, mb = 22, mt = 14, end = today().slice(0, 7), accs = U.balMode === 'avail' ? availAccs() : S.accounts.filter(a => !a.noStats);
   const pts = []; for (let k = 11; k >= 0; k--) { const m = shiftMonth(end, -k), [yy, mm] = m.split('-').map(Number), last = k === 0 ? today() : iso(new Date(yy, mm, 0)); pts.push({m, d:last, v:balAt(accs, last)}); }
   let lo = Math.min(0, ...pts.map(p => p.v)), hi = Math.max(1, ...pts.map(p => p.v)); const pad = (hi - lo) * .12 || 1; hi += pad; if (lo < 0) lo -= pad;
   const x = i => ml + (W - ml - mr) * i / (pts.length - 1), y = v => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
@@ -630,15 +640,19 @@ function drawBal() {
 }
 function suivi() { const sg = (k, l) => `<button data-act="sub" data-k="${k}" class="${U.sub === k ? 'on' : ''}">${l}</button>`;
   return `<h1>${T('Suivi')}</h1><div class="seg subtabs">${sg('accounts', T('Comptes'))}${sg('budgets', T('Budgets'))}</div>` + (U.sub === 'budgets' ? budgets() : accounts()); }
+// Contenu d'une ligne de compte (Suivi)
+const accRowIn = a => { const b = balance(a.id), e = toEur(b, a.cur); return `${accBadge(a)}<div class="grow"><div class="t1">${esc(a.name)}</div><div class="t2">${esc(a.cur)} · ${a.arch ? (a.noStats ? T('archivé · hors graphiques') : T('archivé')) : a.avail !== false ? T('dans le disponible') : T('hors disponible')}</div></div><span class="num">${b < 0 ? '−' : ''}${money(Math.abs(b), a.cur)}${a.cur !== 'EUR' ? `<div class="t2 num">${e == null ? T('taux inconnu') : '≈ ' + money(e)}</div>` : ''}</span>`; };
 function accounts() {
-  const all = S.accounts.reduce((s, a) => s + eurBal(a), 0), av = availAccs().reduce((s, a) => s + eurBal(a), 0), foreign = S.accounts.some(a => a.cur !== 'EUR');
-  const pos = S.accounts.map(a => ({a, v:eurBal(a)})).filter(x => x.v > 0).sort((p, q) => q.v - p.v), totPos = pos.reduce((s, x) => s + x.v, 0);
+  const arch = S.accounts.filter(a => a.arch);
+  const inStats = S.accounts.filter(a => !a.noStats), all = inStats.reduce((s, a) => s + eurBal(a), 0), av = availAccs().reduce((s, a) => s + eurBal(a), 0), foreign = S.accounts.some(a => a.cur !== 'EUR');
+  const pos = inStats.map(a => ({a, v:eurBal(a)})).filter(x => x.v > 0).sort((p, q) => q.v - p.v), totPos = pos.reduce((s, x) => s + x.v, 0);
   const sg = (k, l) => `<button data-act="balmode" data-k="${k}" class="${U.balMode === k ? 'on' : ''}">${l}</button>`;
   return `
   <div class="kpis"><div class="card pad"><div class="delta">${T('Patrimoine total')}</div><div class="v" style="font-size:22px;font-weight:700">${money(all)}</div></div><button class="card pad tap" data-act="availpick" style="border:0;text-align:left;color:inherit;font:inherit"><div class="delta">${T('Disponible')}</div><div class="v pos" style="font-size:22px;font-weight:700">${money(av)}</div></button></div>
   ${foreign ? `<small class="note">${S.rates.date ? T('Comptes en devise convertis au taux du {d}.', {d:esc(shortDate(S.rates.date))}) : T('Comptes en devise convertis au taux saisi.')}</small>` : ''}
-  <h2>${T('Mes comptes')}</h2><div class="card">${S.accounts.map(a => { const b = balance(a.id), e = toEur(b, a.cur); return `<button class="row" data-act="acc" data-id="${esc(a.id)}">${accBadge(a)}<div class="grow"><div class="t1">${esc(a.name)}</div><div class="t2">${esc(a.cur)} · ${a.avail !== false ? T('dans le disponible') : T('hors disponible')}</div></div><span class="num">${b < 0 ? '−' : ''}${money(Math.abs(b), a.cur)}${a.cur !== 'EUR' ? `<div class="t2 num">${e == null ? T('taux inconnu') : '≈ ' + money(e)}</div>` : ''}</span><span class="chev">›</span></button>`; }).join('')}<button class="row plain" data-act="acc"><span class="t1" style="color:var(--acc)">${T('Ajouter un compte')}</span></button></div>
-  <small class="note">${T('Touche un compte pour le modifier, le fusionner avec un autre ou le supprimer.')}</small>
+  <h2>${T('Mes comptes')}</h2><div class="card" data-sort="acc">${actAccs().map(a => `<div class="row dragrow" data-drag="${esc(a.id)}"><button class="rowtap" data-act="acc" data-id="${esc(a.id)}">${accRowIn(a)}</button><span class="handle" title="${esc(T('Glisser pour déplacer'))}">${GRIP}</span></div>`).join('')}<button class="row plain" data-act="acc"><span class="t1" style="color:var(--acc)">${T('Ajouter un compte')}</span></button></div>
+  ${arch.length ? `<div class="card" style="margin-top:12px"><button class="row plain" data-act="showarch" aria-expanded="${!!U.showArch}"><div class="grow t1">${Tn(arch.length, '{n} compte archivé', '{n} comptes archivés')}</div><span class="chev" style="display:inline-block;transform:rotate(${U.showArch ? -90 : 90}deg)">›</span></button>${U.showArch ? arch.map(a => `<button class="row archrow" data-act="acc" data-id="${esc(a.id)}">${accRowIn(a)}<span class="chev">›</span></button>`).join('') : ''}</div>` : ''}
+  <small class="note">${T('Touche un compte pour le modifier, corriger son solde, l\'archiver ou le supprimer. Pour changer l\'ordre, maintiens <b>≡</b> et fais glisser : il est repris partout.')}</small>
   <h2>${T('Évolution du solde · 12 mois')}</h2>
   <div class="card"><div class="pad" style="padding-bottom:0"><div class="seg">${sg('all', T('Tous les comptes'))}${sg('avail', T('Disponible'))}</div></div><div class="fig" id="bal" style="margin-top:14px"><svg role="img" aria-label="${esc(T('Évolution du solde sur 12 mois'))}"></svg><div class="tip"></div></div><div style="height:12px"></div></div>
   <h2>${T('Revenus et dépenses · 12 mois')}</h2>
@@ -690,16 +704,16 @@ function list() {
   const groups = new Map(); for (const t of shown) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
   const kinds = [['all', T('Tout')], ['expense', T('Dépenses')], ['income', T('Revenus')], ['transfer', T('Virements')]];
   const catOpts = ['expense', 'income'].map(k => `<optgroup label="${esc(k === 'expense' ? T('Dépenses') : T('Revenus'))}">${tops(k).map(c => `<option value="${esc(c.id)}" ${U.fcat === c.id ? 'selected' : ''}>${esc(c.name)}</option>` + subsOf(c.id).map(x => `<option value="${esc(x.id)}" ${U.fcat === x.id ? 'selected' : ''}>&nbsp;&nbsp;&nbsp;↳ ${esc(x.name)}</option>`).join('')).join('')}</optgroup>`).join('') + (U.fcat === 'none' || U.fcat[0] === '=' ? `<option value="${esc(U.fcat)}" selected>${esc(fLabel(U.fcat, true))}</option>` : '');
-  const tIn = sum(tx, 'income'), tEx = sum(tx, 'expense');
+  const tIn = sum(tx, 'income'), tEx = sum(tx, 'expense'), outS = outIds(), nOut = outS.size ? tx.filter(t => isOut(t, outS)).length : 0;
   const top = sm ? `<div class="selhead"><button class="link" data-act="selall">${allSelected(tx) ? T('Tout désélectionner') : T('Tout sélectionner')}</button><button class="link" data-act="seldone" style="font-weight:600">OK</button></div>`
     : U.back ? `<button class="link backlink" data-act="back">‹ ${U.back.tab === 'cats' ? T('Catégories') : T('Accueil')}</button>` : '';
   return `${top}<div class="h1row"><h1>${T('Opérations')}</h1>${sm || !tx.length ? '' : `<button class="link" data-act="selmode">${T('Sélectionner')}</button>`}</div>${q ? '' : periodBar(true)}
   ${U.fcat ? `<div class="fchip"><span class="grow">${T('Catégorie : {x}', {x:`<b>${esc(fLabel(U.fcat, true))}</b>`})}</span><button data-act="clrcat" aria-label="${esc(T('Retirer le filtre de catégorie'))}">✕</button></div>` : ''}
   <div class="search"><input type="search" id="q" placeholder="${esc(T('Rechercher (toutes périodes)'))}" value="${esc(U.q)}" autocomplete="off"></div>
   <div class="chips">${kinds.map(([k, l]) => `<button class="chip ${U.kind === k ? 'on' : ''}" data-act="kind" data-k="${k}">${l}</button>`).join('')}</div>
-  <div class="duo" style="margin-bottom:6px"><select id="fcat" aria-label="${esc(T('Filtrer par catégorie'))}"><option value="">${T('Toutes catégories')}</option>${catOpts}</select><select id="facc" aria-label="${esc(T('Filtrer par compte'))}"><option value="">${T('Tous les comptes')}</option>${S.accounts.map(a => `<option value="${esc(a.id)}" ${U.facc === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`).join('')}</select></div>
-  <small class="note" style="margin:6px 4px">${Tn(tx.length, '{n} opération', '{n} opérations')} · <span class="pos">+${money(tIn)}</span> · −${money(tEx)}</small>
-  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · ' + T('à venir') : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(t => txRow(t, selOf(t))).join('')}</div>`; }).join('') : `<div class="card"><p class="empty">${T('Aucune opération ne correspond.')}</p></div>`}
+  <div class="duo" style="margin-bottom:6px"><select id="fcat" aria-label="${esc(T('Filtrer par catégorie'))}"><option value="">${T('Toutes catégories')}</option>${catOpts}</select><select id="facc" aria-label="${esc(T('Filtrer par compte'))}"><option value="">${T('Tous les comptes')}</option>${(o => actAccs().map(o).join('') + (S.accounts.some(a => a.arch) ? `<optgroup label="${esc(T('Comptes archivés'))}">${S.accounts.filter(a => a.arch).map(o).join('')}</optgroup>` : ''))(a => `<option value="${esc(a.id)}" ${U.facc === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`)}</select></div>
+  <small class="note" style="margin:6px 4px">${Tn(tx.length, '{n} opération', '{n} opérations')} · <span class="pos">+${money(tIn)}</span> · −${money(tEx)}${nOut ? '<br>' + Tn(nOut, 'Dont {n} opération grisée, d\'un compte retiré des graphiques : elle n\'est pas comptée.', 'Dont {n} opérations grisées, d\'un compte retiré des graphiques : elles ne sont pas comptées.') : ''}</small>
+  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj || isOut(t, outS) ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · ' + T('à venir') : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(t => txRow(t, selOf(t))).join('')}</div>`; }).join('') : `<div class="card"><p class="empty">${T('Aucune opération ne correspond.')}</p></div>`}
   ${rest > 0 ? `<button class="btn ghost" data-act="showmore" style="margin-top:16px">${Tn(rest, 'Afficher plus ({n} autre)', 'Afficher plus ({n} autres)')}</button>` : ''}
   ${sm ? `<small class="note" id="selhidden" style="text-align:center">${hidSelT(hidSel)}</small><div class="selbar" id="selbar">${selBarHtml()}</div>` : ''}`;
 }
@@ -719,7 +733,7 @@ function budgets() {
 function more() {
   const FREQ = {w:T('Chaque semaine'), m:T('Chaque mois'), y:T('Chaque année')};
   return `<h1>${T('Réglages')}</h1>${banners()}
-  <h2>${T('Comptes')}</h2><div class="card"><button class="row plain" data-goto="accounts"><div class="grow"><div class="t1">${T('Gérer les comptes')}</div><div class="t2">${Tn(S.accounts.length, '{n} compte · dans l\'onglet Suivi', '{n} comptes · dans l\'onglet Suivi')}</div></div><span class="chev">›</span></button></div>
+  <h2>${T('Comptes')}</h2><div class="card"><button class="row plain" data-goto="accounts"><div class="grow"><div class="t1">${T('Gérer les comptes')}</div><div class="t2">${Tn(actAccs().length, '{n} compte · dans l\'onglet Suivi', '{n} comptes · dans l\'onglet Suivi')}</div></div><span class="chev">›</span></button></div>
   <h2>${T('Catégories')}</h2><div class="card"><button class="row plain" data-goto="cats"><div class="grow"><div class="t1">${T('Gérer les catégories')}</div><div class="t2">${Tn(S.cats.filter(c => !c.parent).length, '{n} catégorie', '{n} catégories')} · ${Tn(S.cats.filter(c => c.parent).length, '{n} sous-catégorie', '{n} sous-catégories')}</div></div><span class="chev">›</span></button></div>
   <h2>${T('Opérations récurrentes')}</h2><div class="card">${S.recs.length ? S.recs.map(r => `<div class="row">${badge(topOf(r.cat))}<div class="grow"><div class="t1">${esc(r.note || (cat(r.cat) || {}).name || T('Virement'))}</div><div class="t2">${FREQ[r.freq]} · ${T('prochaine le {d}', {d:esc(shortDate(r.next))})}</div></div><span class="num ${r.kind === 'income' ? 'pos' : ''}">${money(r.amount)}</span><button class="link" style="color:var(--bad)" data-act="delrec" data-id="${esc(r.id)}" aria-label="${esc(T('Arrêter'))}">${T('Arrêter')}</button></div>`).join('') : `<p class="empty">${T('Aucune. Coche « Se répète » en ajoutant une opération.')}</p>`}</div>
   <h2>${T('Devises et taux de change')}</h2><div class="card">${usedCurs().map(c => `<button class="row plain" data-act="rate" data-id="${c}"><div class="grow"><div class="t1">1 € = ${rate(c) ? fmtRate(rate(c)) : '?'} ${c}</div><div class="t2">${esc(T(CUR_NAMES[c] || c))} · ${!rate(c) ? `<span style="color:var(--bad)">${T('taux à saisir')}</span>` : S.rates.m[c] ? T('saisi à la main') : T('BCE du {d}', {d:esc(shortDate(S.rates.date))})}</div></div><span class="chev">›</span></button>`).join('') || `<p class="empty" style="padding:16px">${T('Tout est en euros. Crée un compte dans une autre devise, ou choisis une devise en saisissant une dépense.')}</p>`}
@@ -774,6 +788,7 @@ function selectOps(f, from) {
 let DR = null;
 const DROP = {
   top(from, to) { const list = tops(U.setKind), [m] = list.splice(from, 1); list.splice(to, 0, m); const ids = new Set(list.map(c => c.id)); S.cats = [...list, ...S.cats.filter(c => !ids.has(c.id))]; save(); render(); },
+  acc(from, to) { const act = actAccs(), [m] = act.splice(from, 1); act.splice(to, 0, m); S.accounts = [...act, ...S.accounts.filter(a => a.arch)]; save(); render(); },
   sub: null, // défini par la fiche de la catégorie ouverte
 };
 function startDrag(e) {
@@ -863,7 +878,7 @@ function focusNew() { const i = $('#fnewname'); if (!i) return; i.focus(); setTi
 /* Saisie d'une opération */
 let F;
 function txForm(t) {
-  F = t ? {...t, freq:'', cur:t.fx ? t.fx.cur : accCur(t.acc), val:t.fx ? t.fx.amt : t.amount, deb:t.fx ? t.amount : '', amt2:t.amount2 ?? ''} : {kind:'expense', val:'', deb:'', amt2:'', cat:null, acc:S.lastAcc && S.accounts.some(a => a.id === S.lastAcc) ? S.lastAcc : (S.accounts[0] || {}).id, acc2:(S.accounts[1] || {}).id, date:today(), note:'', freq:''};
+  F = t ? {...t, freq:'', cur:t.fx ? t.fx.cur : accCur(t.acc), val:t.fx ? t.fx.amt : t.amount, deb:t.fx ? t.amount : '', amt2:t.amount2 ?? ''} : {kind:'expense', val:'', deb:'', amt2:'', cat:null, acc:S.lastAcc && actAccs().some(a => a.id === S.lastAcc) ? S.lastAcc : (actAccs()[0] || S.accounts[0] || {}).id, acc2:(actAccs()[1] || S.accounts[1] || {}).id, date:today(), note:'', freq:''};
   if (!t) F.cur = accCur(F.acc);
   F.pick = F.cat ? (topOf(F.cat) || {}).id : null; F.adding = null; F.calc = null;
   drawForm();
@@ -872,8 +887,8 @@ function drawForm() {
   const keep = scrim.classList.contains('open') ? sheet.scrollTop : 0;
   setTimeout(() => { sheet.scrollTop = keep; });
   const isT = F.kind === 'transfer';
-  if (isT && F.acc === F.acc2) F.acc2 = (S.accounts.find(x => x.id !== F.acc) || {}).id;
-  const accOpts = sel => S.accounts.map(a => `<option value="${esc(a.id)}" ${sel === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`).join('');
+  if (isT && F.acc === F.acc2) F.acc2 = (actAccs().find(x => x.id !== F.acc) || {}).id;
+  const accOpts = sel => S.accounts.filter(a => !a.arch || a.id === sel).map(a => `<option value="${esc(a.id)}" ${sel === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`).join('');
   PK = {st:F, draw:drawForm, read:readForm};
   openSheet(`<div class="sheethead"><button class="link" data-act="close">${T('Annuler')}</button><b>${F.id ? T('Modifier') : T('Nouvelle opération')}</b><button class="link" data-act="savetx" style="font-weight:600">OK</button></div>
   <div class="seg"><button data-act="fkind" data-k="expense" class="${F.kind === 'expense' ? 'on' : ''}">${T('Dépense')}</button><button data-act="fkind" data-k="income" class="${F.kind === 'income' ? 'on' : ''}">${T('Revenu')}</button><button data-act="fkind" data-k="transfer" class="${isT ? 'on' : ''}">${T('Virement')}</button></div>
@@ -1067,24 +1082,65 @@ function orgApply() {
 }
 
 /* Comptes */
+// Montant signé : −12,00 € (et +12,00 € si plus)
+const sgnMoney = (v, c, plus) => (v < 0 ? '−' : plus && v > 0 ? '+' : '') + money(Math.abs(v), c);
+// Correction de solde : opération « ± » qui compte dans le solde du compte, mais ni dans les dépenses ni dans les revenus
+function addCorr(a, target, date) {
+  const diff = r2(target - balance(a.id)); if (Math.abs(diff) < .005) return null;
+  const amount = Math.abs(diff), eur = toEur(amount, a.cur), t = {id:uid(), adj:1, kind:diff > 0 ? 'income' : 'expense', amount, eur:eur == null ? undefined : r2(eur), cat:null, acc:a.id, date, note:''};
+  S.txs.push(t); return t;
+}
+const unarch = a => { delete a.arch; delete a.noStats; a.avail = a.avail0 !== false; delete a.avail0; };
+const outBox = on => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:0 0 10px"><input type="checkbox" id="aout" ${on ? 'checked' : ''} style="width:22px;min-height:0;flex:none;margin-top:2px"><span>${T('Retirer des graphiques et des totaux')}<small class="t2 wrap" style="display:block;margin-top:2px">${T('Ses opérations restent visibles dans Opérations, grisées, mais ne comptent plus dans les dépenses, les revenus, les budgets, le patrimoine ni l\'évolution du solde.')}</small></span></label>`;
+// Fiche d'un compte : bloc « Archiver » (ou « Réactiver » s'il est archivé)
+const archBox = (a, bal, nRec) => a.arch ? `<h2>${T('Compte archivé')}</h2><div class="card pad"><p class="t2 wrap" style="margin:0 0 10px">${T('Il n\'apparaît plus dans les listes ni dans le choix du compte. Ses opérations restent dans l\'historique.')}</p>${outBox(a.noStats)}<button class="btn ghost" id="aunarch" style="background:var(--fill)">${T('Réactiver le compte')}</button></div>`
+  : actAccs().length < 2 ? '' : `<h2>${T('Archiver')}</h2><div class="card pad"><p class="t2 wrap" style="margin:0 0 10px">${T('Pour un compte que tu n\'utilises plus : il disparaît des listes et du choix du compte, mais ses opérations restent dans l\'historique, les graphiques et les totaux. Tu pourras le réactiver.')}</p>
+  ${Math.abs(bal) >= .005 ? `<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:0 0 10px"><input type="checkbox" id="azero" checked style="width:22px;min-height:0;flex:none;margin-top:2px"><span>${T('Mettre son solde à 0 avec une correction de {x} (ne compte ni dans les dépenses ni dans les revenus)', {x:esc(sgnMoney(-bal, a.cur, 1))})}</span></label>` : ''}
+  ${outBox(false)}
+  ${nRec ? `<p class="t2 wrap" style="margin:0 0 10px">${Tn(nRec, 'Son opération récurrente sera arrêtée.', 'Ses {n} opérations récurrentes seront arrêtées.')}</p>` : ''}<button class="btn ghost" id="aarch" style="background:var(--fill)">${T('Archiver le compte')}</button></div>`;
+// Fiche d'un compte : « Corriger le solde » (bloc qui s'ouvre sous le solde) et archivage
+function wireAcc(a) {
+  const id = a.id, box = $('#corrbox'), btn = $('#acorr'), showBal = () => { const e = $('#abal'); if (e) e.textContent = sgnMoney(balance(id), a.cur); };
+  const close = () => { dropFocus(); box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); };
+  btn.onclick = () => { if (box.innerHTML) { close(); return; } const b = balance(id);
+    box.innerHTML = `<div class="card pad" style="margin-top:8px"><p class="t2 wrap" style="margin:0 0 10px">${T('Une dépense ou un revenu oublié ? Indique le solde réel du compte (celui de ta banque) : l\'app ajoute une correction de solde, qui ne compte ni dans les dépenses ni dans les revenus.')}</p>
+    <div class="field" style="margin:0"><label for="creal">${T('Solde réel')}</label><div style="display:flex;gap:8px"><input id="creal" inputmode="decimal" placeholder="${esc(dstr(r2(b).toFixed(curDec(a.cur))))}" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0"><button type="button" class="ib" id="csign" aria-label="${esc(T('Changer le signe'))}" style="flex:none;width:48px;background:var(--fill);border-radius:10px;font-size:20px">±</button></div></div><div class="field" style="margin:10px 0 0"><label for="cdate">${T('Date')}</label><input type="date" id="cdate" value="${today()}"></div>
+    <div class="t2" id="cdiff" style="margin:10px 2px;min-height:20px"></div><button class="btn" id="cgo">${T('Enregistrer la correction')}</button></div>`;
+    btn.setAttribute('aria-expanded', 'true');
+    const read = () => parseNum($('#creal').value), show = () => { const v = read(), d = r2(v - balance(id)); $('#cdiff').textContent = isNaN(v) ? '' : Math.abs(d) < .005 ? T('Le solde est déjà juste.') : T('Correction : {x}', {x:sgnMoney(d, a.cur, 1)}); };
+    $('#creal').oninput = show;
+    $('#csign').onclick = () => { const i = $('#creal'), v = i.value.trim(); i.value = v.startsWith('-') ? v.slice(1) : '-' + v; show(); };
+    $('#cgo').onclick = () => { const v = read(), d = $('#cdate').value || today(); if (isNaN(v)) { toast(T('Indique le solde réel')); return; }
+      const t = addCorr(a, v, d); close(); if (!t) { toast(T('Le solde est déjà juste.')); return; }
+      save(); render(); showBal(); toast(T('Solde corrigé'), () => { S.txs = S.txs.filter(x => x !== t); save(); render(); showBal(); toast(T('Correction annulée')); }); };
+  };
+  const ao = $('#aout'); if (ao && a.arch) ao.onchange = () => { if (ao.checked) a.noStats = 1; else delete a.noStats; save(); render(); toast(ao.checked ? T('Retiré des graphiques et des totaux') : T('Remis dans les graphiques et les totaux')); };
+  const ar = $('#aarch'); if (ar) ar.onclick = () => { const z = $('#azero') && $('#azero').checked, out = !!($('#aout') && $('#aout').checked), recs = S.recs.filter(r => r.acc === id || r.acc2 === id), last = S.lastAcc;
+    const t = z ? addCorr(a, 0, today()) : null; a.avail0 = a.avail !== false; a.avail = false; a.arch = 1; if (out) a.noStats = 1; S.recs = S.recs.filter(r => !recs.includes(r)); if (S.lastAcc === id) S.lastAcc = null;
+    save(); closeSheet(); render(); toast(T('« {x} » archivé', {x:a.name}), () => { unarch(a); S.recs.push(...recs); if (t) S.txs = S.txs.filter(x => x !== t); S.lastAcc = last; save(); render(); toast(T('Archivage annulé')); }); };
+  const un = $('#aunarch'); if (un) un.onclick = () => { unarch(a); save(); closeSheet(); render(); toast(T('« {x} » réactivé', {x:a.name})); };
+}
 function accForm(id) {
-  const a = id ? S.accounts.find(x => x.id === id) : {name:'', initial:0}; const used = id && S.txs.some(t => t.acc === id || t.acc2 === id);
+  const a = id ? S.accounts.find(x => x.id === id) : {name:'', initial:0}; const used = id && S.txs.some(t => t.acc === id || t.acc2 === id), bal = id ? balance(id) : 0, nRec = id ? S.recs.filter(r => r.acc === id || r.acc2 === id).length : 0;
   const A = {icon:id ? accIcon(a) : '🏦', color:id ? accColor(a) : COLORS[S.accounts.length % (COLORS.length - 1)]};
   openSheet(`<div class="sheethead"><button class="link" data-act="close">${T('Annuler')}</button><b>${id ? T('Compte') : T('Nouveau compte')}</b><span style="width:60px"></span></div>
   <div class="field"><label for="aname">${T('Nom')}</label><div class="emorow"><span id="aprev">${accBadge(A)}</span><input id="aname" value="${esc(a.name)}" placeholder="${esc(T('ex. Compte courant Spuerkess'))}"></div></div>
+  ${id ? `<div class="field"><label>${T('Solde actuel')}</label><div class="card pad balcard"><div class="grow num" id="abal" style="font-size:22px;font-weight:700;text-align:left">${sgnMoney(bal, a.cur)}</div><button type="button" class="btn ghost" id="acorr" aria-expanded="false" style="width:auto;flex:none;min-height:40px;padding:0 14px;font-size:15px;background:var(--fill)">${T('Corriger le solde')}</button></div><div id="corrbox"></div></div>` : ''}
   <div class="field"><label for="aicon">${T('Icône')}</label>${iconPicker(A.icon, EMO_ACC, 'aicon')}</div>
   <div class="field"><label>${T('Couleur')}</label><div class="swatches">${COLORS.map(col => `<button type="button" data-acol="${col}" class="${col === A.color ? 'on' : ''}" style="background:${col}" aria-label="${esc(T('Couleur {c}', {c:col}))}"></button>`).join('')}</div></div>
   <div class="field"><label for="acur">${T('Devise du compte')}</label><select id="acur" ${used ? 'disabled' : ''}>${curOpts(a.cur || 'EUR')}</select>${used ? `<small class="note" style="margin:0 4px">${T('La devise ne peut plus changer : des opérations utilisent ce compte.')}</small>` : ''}</div>
   <label class="card pad" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="aavail" ${a.avail !== false && !(id == null && false) ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>${T('Compter dans le solde <b>disponible</b> (décoche pour un compte épargne)')}</span></label>
   <div class="field"><label for="ainit">${T('Solde de départ')}</label><input id="ainit" inputmode="decimal" value="${esc(dstr(a.initial || 0))}"></div>
-  <small class="note" style="margin:8px 4px">${T('Le solde affiché = solde de départ + revenus − dépenses ± virements.')}</small>
+  <small class="note" style="margin:8px 4px">${T('Le solde affiché = solde de départ + revenus − dépenses ± virements.')}${id ? ' ' + T('Une opération oubliée ? Utilise plutôt « Corriger le solde » : le solde de départ change tout l\'historique, la correction seulement à partir de sa date.') : ''}</small>
   <div style="margin-top:18px"><button class="btn" id="asave">${T('Enregistrer')}</button></div>
-  ${id && used ? (() => { const others = S.accounts.filter(x => x.id !== id && x.cur === a.cur); return `<h2>${T('Fusionner')}</h2><div class="card pad"><p class="t2" style="white-space:normal;margin:0 0 10px">${T('Déplace toutes les opérations de « {x} » et son solde de départ vers un autre compte en {c}, puis supprime « {x} ».', {x:esc(a.name), c:esc(a.cur)})}</p>${others.length ? `<select id="amerge"><option value="">${T('Choisir le compte qui reste…')}</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(money(balance(x.id), x.cur))})</option>`).join('')}</select><button class="btn ghost" id="amergego" style="margin-top:10px">${T('Fusionner')}</button>` : `<p class="t2" style="margin:0">${T('Aucun autre compte en {c}.', {c:esc(a.cur)})}</p>`}</div>`; })() : ''}
+  ${id && used ? (() => { const others = S.accounts.filter(x => x.id !== id && x.cur === a.cur && !x.arch); return `<h2>${T('Fusionner')}</h2><div class="card pad"><p class="t2" style="white-space:normal;margin:0 0 10px">${T('Déplace toutes les opérations de « {x} » et son solde de départ vers un autre compte en {c}, puis supprime « {x} ».', {x:esc(a.name), c:esc(a.cur)})}</p>${others.length ? `<select id="amerge"><option value="">${T('Choisir le compte qui reste…')}</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(money(balance(x.id), x.cur))})</option>`).join('')}</select><button class="btn ghost" id="amergego" style="margin-top:10px">${T('Fusionner')}</button>` : `<p class="t2" style="margin:0">${T('Aucun autre compte en {c}.', {c:esc(a.cur)})}</p>`}</div>`; })() : ''}
+  ${id ? archBox(a, bal, nRec) : ''}
   ${id ? `<div style="margin-top:12px"><button class="btn danger" id="adel">${used ? Tn(S.txs.filter(t => t.acc === id || t.acc2 === id).length, 'Supprimer le compte et son opération', 'Supprimer le compte et ses {n} opérations') : T('Supprimer le compte')}</button></div>` : ''}`);
   $('#asave').onclick = () => { const n = $('#aname').value.trim(); if (!n) { toast(T('Donne un nom')); return; } const init = parseNum($('#ainit').value) || 0, cur = $('#acur').value, avail = $('#aavail').checked; if (id) Object.assign(a, {name:n, initial:init, cur, avail, icon:A.icon, color:A.color}); else S.accounts.push({id:uid(), name:n, initial:init, cur, avail, icon:A.icon, color:A.color}); if (cur !== 'EUR' && !rate(cur)) fetchRates().then(ok => { render(); if (!ok) toast(T('Pense à saisir le taux {c} dans Réglages', {c:cur})); }); save(); closeSheet(); render(); };
   wireIcons('aicon', v => { A.icon = v || '🏦'; $('#aprev').innerHTML = accBadge(A); });
+  if (id) wireAcc(a);
   sheet.querySelectorAll('[data-acol]').forEach(b => b.onclick = () => { A.color = b.dataset.acol; sheet.querySelectorAll('[data-acol]').forEach(x => x.classList.toggle('on', x === b)); $('#aprev').innerHTML = accBadge(A); });
-  if (id) $('#adel').onclick = () => { const go = () => { S.txs = S.txs.filter(t => t.acc !== id && t.acc2 !== id); S.recs = S.recs.filter(r => r.acc !== id && r.acc2 !== id); S.accounts = S.accounts.filter(x => x.id !== id); if (!S.accounts.length) S.accounts.push(defd({id:uid(), initial:0, cur:'EUR'}, N('Compte courant'))); if (S.lastAcc === id) S.lastAcc = null; save(); closeSheet(); render(); toast(T('Compte supprimé')); };
+  if (id) $('#adel').onclick = () => { const go = () => { S.txs = S.txs.filter(t => t.acc !== id && t.acc2 !== id); S.recs = S.recs.filter(r => r.acc !== id && r.acc2 !== id); S.accounts = S.accounts.filter(x => x.id !== id); if (!actAccs().length) S.accounts.push(defd({id:uid(), initial:0, cur:'EUR'}, N('Compte courant'))); if (S.lastAcc === id) S.lastAcc = null; save(); closeSheet(); render(); toast(T('Compte supprimé')); };
     if (used) ask(T('Supprimer « {x} » et toutes ses opérations ? Les virements avec d\'autres comptes seront aussi supprimés. Pour garder les opérations, utilise plutôt « Fusionner ».', {x:a.name}), T('Supprimer'), go); else go(); };
   const mg = $('#amergego'); if (mg) mg.onclick = () => { const to = $('#amerge').value; if (!to) { toast(T('Choisis le compte qui reste')); return; } const b = S.accounts.find(x => x.id === to);
     ask(T('Fusionner « {a} » dans « {b} » ? Toutes les opérations passent dans « {b} » et « {a} » est supprimé.', {a:a.name, b:b.name}), T('Fusionner'), () => {
@@ -1219,7 +1275,7 @@ function startImport(text) {
   if (map.date < 0) map.date = header.findIndex((_, i) => data.slice(0, 5).every(r => parseDate(r[i])));
   if (map.amount < 0 && (map.debit < 0 || map.credit < 0)) map.amount = header.findIndex((_, i) => i !== map.date && data.slice(0, 5).every(r => !isNaN(parseNum(r[i]))));
   if (map.label < 0) map.label = header.findIndex((_, i) => i !== map.date && i !== map.amount && data.slice(0, 5).some(r => r[i] && isNaN(parseNum(r[i]))));
-  I = {header, data, map, sig, acc:S.lastAcc && S.accounts.some(a => a.id === S.lastAcc) ? S.lastAcc : (S.accounts[0] || {}).id, items:null};
+  I = {header, data, map, sig, acc:S.lastAcc && actAccs().some(a => a.id === S.lastAcc) ? S.lastAcc : (actAccs()[0] || {}).id, items:null};
   drawMap();
 }
 function drawMap() {
@@ -1231,7 +1287,7 @@ function drawMap() {
   <div class="field"><label>${T('Libellé / description')}</label>${opt('label')}</div>
   <div class="field"><label>${T('Montant (négatif = dépense)')}</label>${opt('amount', 1)}</div>
   <div class="duo"><div class="field"><label>${T('ou Débit')}</label>${opt('debit', 1)}</div><div class="field"><label>${T('et Crédit')}</label>${opt('credit', 1)}</div></div>
-  <div class="field"><label for="iacc">${T('Vers le compte')}</label><select id="iacc">${S.accounts.map(a => `<option value="${esc(a.id)}" ${I.acc === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`).join('')}</select></div>
+  <div class="field"><label for="iacc">${T('Vers le compte')}</label><select id="iacc">${actAccs().map(a => `<option value="${esc(a.id)}" ${I.acc === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`).join('')}</select></div>
   <div class="card pad" style="margin-top:14px;font-size:13px"><b>${T('Première ligne :')}</b> ${ex.map((c, i) => `<br><span class="t2">${T('{x} :', {x:esc(I.header[i])})}</span> ${esc(c)}`).join('')}</div>
   <div style="margin-top:16px"><button class="btn" id="inext">${T('Voir les opérations')}</button></div>`);
   sheet.querySelectorAll('[data-map]').forEach(s => s.onchange = () => { I.map[s.dataset.map] = +s.value; });
@@ -1450,6 +1506,13 @@ function exportCSV() {
 /* ---------- Nouveautés et tutoriel ---------- */
 // Nouveautés de chaque version : [emoji, titre, explication]
 const CHANGELOG = [
+  ['1.8.2', '17/12/2026', [
+    ['↕️', 'Ordre des comptes', "Dans Suivi › Comptes, maintiens ≡ et fais glisser un compte pour changer l'ordre. Il est repris partout : Disponible, saisie, filtres."],
+    ['🗄️', 'Archiver un compte', "Un compte que tu n'utilises plus disparaît des listes et du choix du compte, mais ses opérations restent dans l'historique et les calculs. Touche le compte, puis « Archiver le compte »."],
+    ['⚖️', 'Corriger le solde', "Une dépense ou un revenu oublié ? Touche le compte, puis « Corriger le solde » et indique le solde réel : l'app ajoute une correction de solde, sans toucher aux dépenses ni aux revenus."],
+    ['📉', 'Comptes hors graphiques', "Un compte archivé peut être retiré des graphiques et des totaux : touche-le dans Suivi › Comptes, sous les comptes archivés, puis coche « Retirer des graphiques et des totaux ». Ses opérations restent visibles, grisées, dans Opérations."],
+    ['🏷️', 'Icônes des comptes', "Dans le Disponible et sous chaque opération, le compte n'est plus indiqué que par son icône. Son nom revient seulement si deux comptes ont la même icône."],
+  ]],
   ['1.8.1', '16/12/2026', [
     ['🇵🇹', 'Portugais relu', 'La traduction en portugais a été relue et corrigée.'],
   ]],
@@ -1496,7 +1559,7 @@ const pop = document.createElement('div'); pop.className = 'pop'; document.body.
 let tourI = -1;
 function closePop() { pop.className = 'pop'; pop.innerHTML = ''; tourI = -1; syncGuard(); }
 function whatsNew(all) {
-  const seen = P.seen ? vnum(P.seen) : vnum(APP_VERSION) - 1, cur = vnum(APP_VERSION);
+  const cur = vnum(APP_VERSION), seen = P.seen && vnum(P.seen) < cur ? vnum(P.seen) : cur - 1;
   const list = all ? CHANGELOG : CHANGELOG.filter(([v]) => vnum(v) > seen && vnum(v) <= cur).slice(0, 3);
   P.seen = APP_VERSION; saveP(); if (!list.length) return;
   pop.innerHTML = `<div class="popcard news" role="dialog" aria-modal="true" aria-labelledby="poptitle"><img class="popicon" src="icon.png" alt="">
@@ -1633,6 +1696,7 @@ document.addEventListener('click', e => {
     case 'lang': chooseLang(b.dataset.k); break;
     case 'deltx': ask(T('Supprimer cette opération ?'), T('Supprimer'), () => { S.txs = S.txs.filter(t => t.id !== F.id); save(); render(); toast(T('Supprimée')); }); break;
     case 'acc': accForm(id); break;
+    case 'showarch': U.showArch = !U.showArch; render(); break;
     case 'cat': catForm(id); break;
     case 'delrec': ask(T('Arrêter cette opération récurrente ? Les opérations déjà passées sont conservées.'), T('Arrêter'), () => { S.recs = S.recs.filter(r => r.id !== id); save(); render(); }); break;
     case 'import': $('#fileCsv').click(); break;
@@ -1668,7 +1732,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classL
 const vnum = v => String(v).split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 async function checkVersion(manual) {
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) throw 0; const j = await r.json();
-    if (j.version && vnum(j.version) > vnum(APP_VERSION)) { U.newVer = j.version; render(); if (manual) toast(T('Nouvelle version {v} disponible', {v:j.version})); }
+    if (j.version && j.version !== APP_VERSION) { U.newVer = j.version; render(); if (manual) toast(T('Nouvelle version {v} disponible', {v:j.version})); }
     else if (manual) toast(T('Tu as la dernière version ({v})', {v:APP_VERSION}));
   } catch (e) { if (manual) toast(T('Impossible de vérifier (hors ligne ?)')); }
 }
@@ -1728,7 +1792,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(false); });
   setTimeout(() => checkVersion(false), 800);
   if (firstRun && !P.tuto) setTimeout(startTour, 400);
-  else if (!P.seen || vnum(P.seen) < vnum(APP_VERSION)) setTimeout(() => whatsNew(false), 400);
+  else if (P.seen !== APP_VERSION) setTimeout(() => whatsNew(false), 400);
   const nGen = runRecurring();
   if (usedCurs().length && S.rates.date !== today() && navigator.onLine !== false) fetchRates().then(ok => ok && render()); save(true); render(); askPersist(); if (nGen) toast(Tn(nGen, '{n} opération récurrente ajoutée', '{n} opérations récurrentes ajoutées'));
 }
