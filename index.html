@@ -24,7 +24,10 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--ink2:#98989f;--ink3:#636366;--sep:#38383a;--fill:#7676803d;--acc:#0a84ff;--inc:#30d158;--bad:#ff453a;--warn:#ff9f0a;--ser1:#338ced;--ser2:#e76624;--bar:#161618cc}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(90px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+/* La page ne défile pas : tout défile dans #scr. Sur iPhone (app installée, iOS 26/27), quand la page elle-même défile,
+   les éléments position: fixed (barre d'onglets) dérivent avec elle (bugs WebKit 301172 et 297779). */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#scr{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(90px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 main{max-width:680px;margin:0 auto;padding:8px 16px 24px}
 h1{font-size:34px;line-height:1.1;margin:10px 4px 12px;letter-spacing:-.02em}
 h2{font-size:13px;font-weight:400;color:var(--ink2);margin:22px 16px 7px;text-transform:none}
@@ -236,7 +239,7 @@ body.selmode nav.tabs{visibility:hidden}
 </style>
 </head>
 <body>
-<main id="app"><h1 data-t="Mes finances">Mes finances</h1><p class="empty" data-t="Chargement…">Chargement…</p></main>
+<div id="scr"><main id="app"><h1 data-t="Mes finances">Mes finances</h1><p class="empty" data-t="Chargement…">Chargement…</p></main></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t="Accueil">Accueil</span></button>
@@ -257,7 +260,7 @@ body.selmode nav.tabs{visibility:hidden}
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.8.2', APP_DATE = '17/12/2026';
+const APP_VERSION = '1.8.3', APP_DATE = '26/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -776,9 +779,9 @@ function catsPage() {
 /* Ouvre Opérations sur une catégorie, toutes dates, en mode sélection avec tout coché (depuis la fiche d'une catégorie) */
 function selectOps(f, from) {
   closeSheet();
-  Object.assign(U, {back:{tab:from, y:scrollY}, tab:'list', fcat:f, kind:'all', facc:'', q:'', allTime:true, selMode:true, open:null});
+  Object.assign(U, {back:{tab:from, y:scY()}, tab:'list', fcat:f, kind:'all', facc:'', q:'', allTime:true, selMode:true, open:null});
   U.sel = new Set(); for (const t of selCand(listTx())) U.sel.add(t.id);
-  render(); scrollTo(0, 0);
+  render(); scTo(0);
 }
 
 /* ---------- Glisser-déposer (catégories et sous-catégories) ----------
@@ -795,7 +798,7 @@ function startDrag(e) {
   const h = e.target.closest && e.target.closest('.handle'); if (!h || DR || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const row = h.closest('[data-drag]'), box = row && row.closest('[data-sort]'); if (!box) return;
   e.preventDefault();
-  const rows = [...box.querySelectorAll('[data-drag]')], from = rows.indexOf(row), sc = row.closest('.sheet') || document.scrollingElement, s0 = sc.scrollTop;
+  const rows = [...box.querySelectorAll('[data-drag]')], from = rows.indexOf(row), sc = row.closest('.sheet') || scrEl(), s0 = sc.scrollTop;
   const mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + s0 + b.height / 2; });
   const step = rows.length > 1 ? (mids[rows.length - 1] - mids[0]) / (rows.length - 1) : row.offsetHeight;
   DR = {row, rows, from, to:from, sc, s0, y0:e.clientY, y:e.clientY, mids, step, id:e.pointerId, sort:box.dataset.sort};
@@ -806,7 +809,7 @@ function startDrag(e) {
 }
 function dragTick() {
   const d = DR; if (!d) return;
-  const sheetBox = d.sc !== document.scrollingElement && d.sc.getBoundingClientRect();
+  const sheetBox = d.sc !== scrEl() && d.sc.getBoundingClientRect();
   const top = sheetBox ? sheetBox.top + ((d.sc.querySelector('.sheethead') || {}).offsetHeight || 0) : 0, bottom = sheetBox ? sheetBox.bottom : $('#tabs').getBoundingClientRect().top;
   const edge = 70; let v = 0;
   if (d.y < top + edge) v = -Math.min(18, Math.ceil((top + edge - d.y) / 5)); else if (d.y > bottom - edge) v = Math.min(18, Math.ceil((d.y - bottom + edge) / 5));
@@ -828,24 +831,35 @@ document.addEventListener('touchmove', e => { if (DR) e.preventDefault(); }, {pa
 /* ---------- Feuilles modales ---------- */
 const scrim = $('#scrim'), sheet = $('#sheet');
 function openSheet(html) { sheet.innerHTML = '<div class="grab"></div>' + html; scrim.classList.add('open'); sheet.scrollTop = 0; document.body.style.overflow = 'hidden'; syncGuard(); }
+/* ---------- Zone de défilement (1.8.3) ----------
+   La page ne défile jamais : le contenu défile dans #scr. Positions et défilements passent par ces fonctions. */
+function scrEl() { return document.getElementById('scr'); }
+function scY() { return scrEl().scrollTop; }
+function scTo(y) { scrEl().scrollTop = y; }
 /* ---------- iPhone : clavier et barre d'onglets ----------
    Sur iPhone (app installée, iOS 26 surtout), quand le clavier se ferme, iOS ne remet pas toujours l'écran en place :
    visualViewport.offsetTop reste décalé et la barre d'onglets (position: fixed en bas) reste au milieu de l'écran
    jusqu'au prochain défilement (forums développeurs Apple, fil 800154 ; WebKit, bugs 297779 et 254861).
    Parade : 1) fermer proprement le clavier (blur) avant de retirer un champ de l'écran ;
-            2) une fois le clavier fermé, faire recalculer l'écran par iOS (défilement d'un pixel aller-retour + nouvelle mise en page de la barre). */
+            2) une fois le clavier fermé, faire recalculer l'écran par iOS (défilement d'un pixel aller-retour + nouvelle mise en page de la barre).
+   Depuis la 1.8.3, la page elle-même ne défile plus (zone #scr) ; si iOS l'a quand même décalée pour montrer un champ, on la remet en haut.
+   Aussi au retour dans l'app (pageshow, visibilitychange) et quand iOS déplace la zone visible (visualViewport scroll). */
 const isField = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
 function dropFocus() { const a = document.activeElement; if (isField(a)) a.blur(); }
 function fixViewport() {
   if (DR || isField(document.activeElement)) return; // clavier encore ouvert, ou glisser-déposer en cours
-  const se = document.scrollingElement || document.documentElement, y = se.scrollTop;
+  if (window.visualViewport && Math.abs(visualViewport.scale - 1) > 0.01) return; // zoom au pincement : ne pas gêner
+  const de = document.scrollingElement || document.documentElement; if (de.scrollTop || window.scrollY) window.scrollTo(0, 0);
+  const se = scrEl(), y = se.scrollTop;
   se.scrollTop = y > 0 ? y - 1 : y + 1; se.scrollTop = y;
   for (const el of document.querySelectorAll('#tabs, #selbar')) { const d = el.style.display; el.style.display = 'none'; void el.offsetHeight; el.style.display = d; }
 }
 let kbT = null;
 function kbFix() { clearTimeout(kbT); kbT = setTimeout(fixViewport, 350); }
 document.addEventListener('focusout', kbFix);
-if (window.visualViewport) visualViewport.addEventListener('resize', kbFix);
+if (window.visualViewport) { visualViewport.addEventListener('resize', kbFix); visualViewport.addEventListener('scroll', kbFix); }
+addEventListener('pageshow', kbFix);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kbFix(); });
 function closeSheet() { dropFocus(); scrim.classList.remove('open'); sheet.innerHTML = ''; document.body.style.overflow = ''; PK = null; syncGuard(); }
 scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
 function toast(m, undo) { const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button data-act="undo">${T('Annuler')}</button>` : ''}`; toast.undo = undo || null; t.style.display = 'flex'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; toast.undo = null; }, undo ? 6000 : 2200); }
@@ -1506,6 +1520,9 @@ function exportCSV() {
 /* ---------- Nouveautés et tutoriel ---------- */
 // Nouveautés de chaque version : [emoji, titre, explication]
 const CHANGELOG = [
+  ['1.8.3', '26/12/2026', [
+    ['📌', 'Barre d\'onglets fixe', "Sur iPhone, la barre d'onglets ne suit plus l'écran quand tu fais défiler : elle reste collée en bas."],
+  ]],
   ['1.8.2', '17/12/2026', [
     ['↕️', 'Ordre des comptes', "Dans Suivi › Comptes, maintiens ≡ et fais glisser un compte pour changer l'ordre. Il est repris partout : Disponible, saisie, filtres."],
     ['🗄️', 'Archiver un compte', "Un compte que tu n'utilises plus disparaît des listes et du choix du compte, mais ses opérations restent dans l'historique et les calculs. Touche le compte, puis « Archiver le compte »."],
@@ -1581,7 +1598,7 @@ const TOUR = [
 function startTour() { tourI = 0; U.back = null; U.open = null; U.selMode = false; U.sel.clear(); U.allTime = false; showStep(); }
 function showStep() {
   const s = TOUR[tourI], last = tourI === TOUR.length - 1;
-  if (s.tab) U.tab = s.tab; if (s.sub) U.sub = s.sub; render(); scrollTo(0, 0);
+  if (s.tab) U.tab = s.tab; if (s.sub) U.sub = s.sub; render(); scTo(0);
   pop.innerHTML = `<div class="spot"></div><i class="arrow"></i><div class="popcard" role="dialog" aria-modal="true" aria-labelledby="poptitle"><div class="dots" aria-label="${esc(T('Étape {i} sur {n}', {i:tourI + 1, n:TOUR.length}))}">${TOUR.map((_, i) => `<i class="${i === tourI ? 'on' : ''}"></i>`).join('')}</div>
     <h3 id="poptitle">${esc(T(s.title))}</h3><p>${esc(T(s.text))}</p>
     <div class="tourbtns">${tourI ? `<button class="link" data-pop="prev">${T('Précédent')}</button>` : `<button class="link" data-pop="skip">${T('Passer')}</button>`}<button class="btn" data-pop="${last ? 'done' : 'next'}">${last ? T('Terminer') : T('Suivant')}</button></div></div>`;
@@ -1598,7 +1615,7 @@ function placeTour() {
   ar.style.cssText = `left:${Math.max(left + 14, Math.min(left + w - 30, cx - 8))}px;` + (below ? `top:${r.bottom + p + 5}px` : `top:${r.top - p - 21}px`);
 }
 addEventListener('resize', placeTour);
-function endTour() { P.tuto = 1; P.seen = APP_VERSION; saveP(); closePop(); U.tab = 'home'; render(); scrollTo(0, 0); }
+function endTour() { P.tuto = 1; P.seen = APP_VERSION; saveP(); closePop(); U.tab = 'home'; render(); scTo(0); }
 function popAct(a) {
   if (a === 'ok') closePop();
   else if (a === 'tour') { closePop(); startTour(); }
@@ -1623,26 +1640,26 @@ addEventListener('popstate', () => {
   else if (scrim.classList.contains('open')) closeSheet();
   else if (U.selMode) { U.selMode = false; U.sel.clear(); render(); }
   else if (U.back) goBack();
-  else if (U.tab === 'cats') { U.tab = 'more'; render(); scrollTo(0, U.moreY || 0); }
-  else if (U.tab !== 'home') { U.tab = 'home'; U.open = null; U.allTime = false; render(); scrollTo(0, 0); }
+  else if (U.tab === 'cats') { U.tab = 'more'; render(); scTo(U.moreY || 0); }
+  else if (U.tab !== 'home') { U.tab = 'home'; U.open = null; U.allTime = false; render(); scTo(0); }
   syncGuard();
 });
 // Revient d'où l'on venait (Accueil ou page Catégories) quand on avait ouvert Opérations filtrées
-function goBack() { const bk = U.back || {}; Object.assign(U, {back:null, fcat:'', kind:'all', selMode:false, allTime:false}); U.sel.clear(); U.tab = bk.tab || 'home'; render(); scrollTo(0, bk.y || 0); }
+function goBack() { const bk = U.back || {}; Object.assign(U, {back:null, fcat:'', kind:'all', selMode:false, allTime:false}); U.sel.clear(); U.tab = bk.tab || 'home'; render(); scTo(bk.y || 0); }
 if (history.state && history.state.mfGuard) history.replaceState(null, '');
 
 /* ---------- Événements ---------- */
 document.addEventListener('click', e => {
   const pb = e.target.closest('[data-pop]'); if (pb) { popAct(pb.dataset.pop); return; } if (pop.contains(e.target)) return;
-  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { dropFocus(); if (tab.dataset.goto === 'cats') U.moreY = scrollY; U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.selMode = false; U.sel.clear(); U.allTime = false; U.open = null; render(); scrollTo(0, 0); return; }
+  const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { dropFocus(); if (tab.dataset.goto === 'cats') U.moreY = scY(); U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.selMode = false; U.sel.clear(); U.allTime = false; U.open = null; render(); scTo(0); return; }
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
   if (sheet.contains(b) && PK && ['fkind', 'fpick', 'fsub', 'fnewcat', 'fnewsub', 'faddx'].includes(a)) PK.read();
   switch (a) {
     case 'prev': U.month = shiftMonth(U.month, U.per === 'year' ? -12 : -1); U.open = null; render(); break;
     case 'next': U.month = shiftMonth(U.month, U.per === 'year' ? 12 : 1); U.open = null; render(); break;
-    case 'gosub': U.back = {tab:'home', y:scrollY}; U.fcat = id; U.kind = U.brk; U.facc = ''; U.q = ''; U.allTime = false; U.selMode = false; U.tab = 'list'; render(); scrollTo(0, 0); break;
+    case 'gosub': U.back = {tab:'home', y:scY()}; U.fcat = id; U.kind = U.brk; U.facc = ''; U.q = ''; U.allTime = false; U.selMode = false; U.tab = 'list'; render(); scTo(0); break;
     case 'back': goBack(); break;
-    case 'catsback': U.tab = 'more'; render(); scrollTo(0, U.moreY || 0); break;
+    case 'catsback': U.tab = 'more'; render(); scTo(U.moreY || 0); break;
     case 'selmode': U.selMode = true; U.sel.clear(); render(); break;
     case 'seldone': U.selMode = false; U.sel.clear(); render(); break;
     case 'seltx': { const t = S.txs.find(x => x.id === id); if (!t) break;
@@ -1671,7 +1688,7 @@ document.addEventListener('click', e => {
     case 'howinstall': installSheet(); break;
     case 'persist': U.persist = null; render(); askPersist().then(() => { render(); toast(U.persist === true ? T('Stockage protégé') : T('iOS a refusé pour le moment')); }); break;
     case 'news': whatsNew(true); break;
-    case 'sub': U.sub = b.dataset.k; render(); scrollTo(0, 0); break;
+    case 'sub': U.sub = b.dataset.k; render(); scTo(0); break;
     case 'per': if (b.dataset.k === 'all') U.allTime = true; else { U.allTime = false; U.per = b.dataset.k; } U.open = null; render(); break;
     case 'balmode': U.balMode = b.dataset.k; render(); break;
     case 'availpick': availSheet(); break;
