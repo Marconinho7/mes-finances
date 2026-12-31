@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6/sIwNqglRZoXtcqx2pyf3yV8cGO1rGrV8nxk1CPJss=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://api.frankfurter.dev https://api.frankfurter.app; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mes finances</title>
 <meta name="claude:search" content="Application de suivi des finances personnelles au quotidien, pensée pour iPhone. On y saisit ses revenus et ses dépenses, classés en catégories et sous-catégories, sur plusieurs comptes, avec des opérations récurrentes, des budgets mensuels et l'import d'un relevé bancaire CSV. L'interface ressemble à une app iOS, avec un tableau de bord, un anneau par catégorie et un graphique d'évolution mensuelle.">
@@ -49,6 +50,8 @@ button.row:active,.tap:active{background:var(--fill)}
 .badge.emo{font-size:21px;font-weight:400;letter-spacing:0;line-height:1}.badge.sm.emo{font-size:16px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .path{display:inline-flex;align-items:center;gap:4px}
+/* Sous une opération : la catégorie se raccourcit, jamais l'icône du compte ni la marque 💳 */
+.ligne{display:flex;align-items:baseline}.ligne>span{display:block;white-space:pre;overflow:hidden;text-overflow:ellipsis}.ligne>.fin{flex:none}
 .chev{color:var(--ink3);font-size:15px}
 .monthbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
 .monthbar b{font-size:17px}.monthbar b::first-letter{text-transform:uppercase}
@@ -116,7 +119,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:8px 13px;border-radius:18px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--acc);color:#fff}
-.btn{border:0;background:var(--acc);color:#fff;font:600 17px/1 inherit;font-family:inherit;border-radius:12px;min-height:50px;width:100%;padding:0 16px}
+.btn{border:0;background:var(--acc);color:#fff;font:inherit;font-weight:600;line-height:1.2;border-radius:12px;min-height:50px;width:100%;padding:0 16px}
 .btn.ghost{background:var(--card);color:var(--acc)}
 .btn.danger{background:none;color:var(--bad)}
 .btn:disabled{opacity:.4}
@@ -135,6 +138,7 @@ nav.tabs button{flex:1;border:0;background:none;color:var(--ink3);font:500 10px/
 nav.tabs button.on{color:var(--acc)}
 nav.tabs svg{width:25px;height:25px}
 nav.tabs button{min-width:0}
+html:lang(pt) nav.tabs button{font-size:12px} /* « Visão geral » et « Definições » se touchaient */
 .subtabs{margin-bottom:16px}
 .avail{display:block;width:100%;border:0;text-align:left;font:inherit;color:#fff;background:linear-gradient(135deg,#0a84ff,#0060df);border-radius:14px;padding:16px 18px 14px;margin:0 0 14px;box-shadow:0 6px 18px #007aff33}
 .avail .lbl{display:block;font-size:13px;opacity:.85}.avail .abig{display:block;font-size:clamp(32px,9vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}.avail .asub{display:block;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -197,7 +201,8 @@ small.note{display:block;color:var(--ink2);font-size:13px;margin:8px 16px 0}
 .handle{flex:none;width:52px;align-self:stretch;display:grid;place-items:center;color:var(--ink3);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .handle svg{width:22px;height:22px;pointer-events:none}
 .archrow .badge{filter:grayscale(1);opacity:.55}.archrow .t1{color:var(--ink2)}
-.balcard{display:flex;align-items:center;gap:12px}\n.num.out,.num.out.pos{color:var(--ink3)}
+.balcard{display:flex;align-items:center;gap:12px}
+.num.out,.num.out.pos{color:var(--ink3)}
 [data-sort=acc] .handle{width:40px}[data-sort=acc] .rowtap{gap:10px}
 .subedit .handle{width:44px;min-height:44px}
 body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:grabbing}
@@ -236,6 +241,43 @@ body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:g
 .pickrow.on .check{background:var(--acc);box-shadow:none;color:#fff}
 .orgsum{font-size:15px;line-height:1.4}
 body.selmode nav.tabs{visibility:hidden}
+/* Lignes « libellé … valeur » (fiche d'une opération, sous le Disponible), et interrupteur comme sur iOS */
+.li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;min-height:52px;font-size:16px}
+.li+.li{border-top:.5px solid var(--sep)}
+.li>.seg{flex:none}.li>.seg button{flex:auto;font-size:15px;padding:8px 11px;white-space:nowrap}
+.li>input{flex:none;width:112px;text-align:right}
+.li b,.li .num{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fopt{margin-top:12px}
+.sw{border:0;background:none;color:inherit;font:inherit;padding:0;min-height:44px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.sw i{width:51px;height:31px;border-radius:16px;background:var(--ink3);position:relative;flex:none;transition:background .15s}
+.sw i::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.sw[aria-checked=true] i{background:#2fb552}.sw[aria-checked=true] i::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+.now{margin:0 0 14px}.now .li{width:100%;border:0;background:none;color:inherit;font:inherit;font-size:16px;text-align:left;min-height:46px;padding:6px 16px}
+.now .li+.li{border-top:.5px solid var(--sep)}.now .li:active{background:var(--fill)}.now .li .grow{overflow:hidden;text-overflow:ellipsis}
+/* Contrôle du mois : une ligne à regarder (.cas), ses réponses (.rep), les trois compteurs (.q), deux barres pour comparer (.barre) */
+.cas{padding:12px 16px}.cas+.cas{border-top:.5px solid var(--sep)}
+.cas .h{display:flex;justify-content:space-between;gap:12px;font-weight:600}.cas .h>span:first-child{overflow-wrap:anywhere}.cas .h>.num{flex:none}
+h1.long{font-size:28px}
+.cas p{margin:6px 0 0;font-size:15px}
+.rep{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.rep button{border:0;border-radius:10px;min-height:44px;padding:6px 14px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;background:var(--fill);color:var(--ink)}
+.rep .oui{background:var(--acc);color:#fff}
+.rep .link{background:none;color:var(--acc);font-weight:400;font-size:15px;padding:6px 4px;margin:-4px 0 -8px}
+.faite{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}.faite .link{flex:none}
+.fait{color:var(--inc);font-weight:600}.alerte{color:var(--warn);font-weight:600}
+.mini{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}.mini select{flex:1 1 170px;width:auto}.mini .sw{flex:none;width:auto;font-size:15px}
+.cas>.sw{font-size:15px}
+.q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.q .card{border:0;color:inherit;font:inherit;text-align:left;padding:12px 10px;display:flex;flex-direction:column}.q .t2{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:374px){.q{gap:8px}.q .card{padding:12px 8px}} /* petits écrans : aucun mot coupé */
+.vis{display:flex;justify-content:space-between;gap:12px;margin-top:4px;font-size:15px;color:var(--ink2)}.q .card:active{background:var(--fill)}
+.q b{font-size:26px;line-height:1.1;letter-spacing:-.02em;display:flex;justify-content:space-between}.q .chev{font-weight:400;letter-spacing:0}
+.gr{display:flex;align-items:center;justify-content:space-between;gap:12px}.gr .link{padding:0 2px;min-height:32px;margin:-8px 0;flex:none}
+.stm+.stm{margin-top:12px}.stm .li{border-top:.5px solid var(--sep)}.stm select.inl{max-width:66%}
+.coche{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--acc)}
+.barre{display:grid;grid-template-columns:5.5em 1fr auto;gap:10px;align-items:center;font-size:15px;padding:6px 0}
+.barre u{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--ser1);text-decoration:none;min-width:2px}.barre.gris u{background:var(--ink3)}
 </style>
 </head>
 <body>
@@ -254,13 +296,14 @@ body.selmode nav.tabs{visibility:hidden}
 <input type="file" id="fileCsv" accept=".csv,.txt,text/csv,text/plain" hidden>
 <input type="file" id="fileMmb" hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="filePdf" accept="application/pdf,.pdf" multiple hidden>
 
 <script>
 {
 /* ---------- Utilitaires ---------- */
 const $ = s => document.querySelector(s);
 const KEY = 'mesfinances.v1';
-const APP_VERSION = '1.8.3', APP_DATE = '26/12/2026';
+const APP_VERSION = '1.9.0', APP_DATE = '30/12/2026';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const pad = n => String(n).padStart(2, '0');
@@ -282,8 +325,10 @@ let LANG = 'fr', LOC = 'fr-FR', TR = null, LP = null, PR = null;
 try { LP = JSON.parse(localStorage.getItem(LANGKEY)); } catch (e) {}
 // Empreinte d'un texte français (FNV-1a 32 bits) : c'est la clé de sa traduction dans lang-xx.json
 const hsh = s => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
-const TH = new Map();
-function T(s, v) { let r = s; if (TR) { let h = TH.get(s); if (h === undefined) { h = hsh(s); TH.set(s, h); } r = TR[h] ?? s; } return v ? r.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : r; }
+const TH = new Map(), TI = new Map();
+// Espaces et trait d'union qui ne se coupent pas : jamais un « ? », un guillemet ou « S- » seul en bout de ligne
+const insec = s => { let r = TI.get(s); if (r === undefined) { r = s.replace(/« /g, '«\u00a0').replace(/ (?=[»:;!?])/g, '\u00a0').replace(/S-Net/g, 'S\u2011Net'); TI.set(s, r); } return r; };
+function T(s, v) { let r = s; if (TR) { let h = TH.get(s); if (h === undefined) { h = hsh(s); TH.set(s, h); } r = TR[h] ?? s; } r = insec(r); return v ? r.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : r; }
 function Tn(n, one, other, v) { if (!PR) PR = new Intl.PluralRules(LOC); return T(PR.select(n) === 'one' ? one : other, {n, ...v}); }
 const N = s => s;
 const dstr = v => LANG === 'en' ? String(v) : String(v).replace('.', ',');   // nombre dans un champ de saisie (virgule en français et en portugais)
@@ -359,12 +404,12 @@ const DEF = {
 // Tant que l'utilisateur ne les a pas renommés, ils suivent la langue de l'app (voir syncDefaults).
 const defd = (o, fr) => Object.assign(o, {name:T(fr), def:fr, defName:T(fr)});
 function freshState(withDemo) {
-  const st = {v:1, rates:{date:null, src:'', r:{}, m:{}}, accounts:[], cats:[], txs:[], recs:[], budgets:{}, rules:[], importMaps:{}, lastBackup:null, lastAcc:null, demo:!!withDemo, created:Date.now(), chg:0, bkEvery:7};
+  const st = {v:1, rates:{date:null, src:'', r:{}, m:{}}, accounts:[], cats:[], txs:[], recs:[], budgets:{}, rules:[], importMaps:{}, lastBackup:null, lastAcc:null, demo:!!withDemo, created:Date.now(), chg:0, bkEvery:7, stms:[], links:{}, bk:{}, cardOk:1};
   for (const kind of ['expense', 'income']) for (const [name, color, subs] of DEF[kind]) {
     const id = uid(); st.cats.push(defd({id, kind, color, parent:null, abbr:DEF_EMO[name] || initials(T(name))}, name));
     for (const s of subs) st.cats.push(defd({id:uid(), kind, color, parent:id}, s));
   }
-  st.accounts.push(defd({id:uid(), initial:withDemo ? 2400 : 0, cur:'EUR'}, N('Compte courant')));
+  st.accounts.push(defd({id:uid(), initial:withDemo ? 2400 : 0, cur:'EUR', card:1}, N('Compte courant')));
   st.accounts.push(defd({id:uid(), initial:withDemo ? 8000 : 0, cur:'EUR'}, N('Épargne')));
   st.accounts.push(defd({id:uid(), initial:withDemo ? 80 : 0, cur:'EUR'}, N('Espèces')));
   if (withDemo) seedDemo(st);
@@ -414,7 +459,15 @@ const CUR_NAMES = {EUR:'euro',USD:'dollar américain',GBP:'livre sterling',CHF:'
 function freezeEur() { let n = 0; for (const t of S.txs) if (t.eur == null) { const e = toEur(t.amount, accCur(t.acc)); if (e != null) { t.eur = e; n++; } } return n; }
 function migrate() { if (S.chg === undefined) S.chg = S.lastBackup ? 0 : 1; if (S.bkEvery === undefined) S.bkEvery = 7; S.rates = S.rates || {date:null, src:'', r:{}, m:{}}; S.rates.r = S.rates.r || {}; S.rates.m = S.rates.m || {}; for (const a of S.accounts) { a.cur = a.cur || 'EUR'; if (a.avail === undefined) a.avail = !/pargne|livret|saving|invest|bourse|\bpea\b|assurance|poupan/i.test(a.name); }
   if (!S.defOk) { markDefaults(); S.defOk = 1; }
-  S.accounts.forEach((a, i) => { if (!a.icon) a.icon = autoIcon(a); if (!a.color) a.color = COLORS[i % (COLORS.length - 1)]; }); }
+  S.accounts.forEach((a, i) => { if (!a.icon) a.icon = autoIcon(a); if (!a.color) a.color = COLORS[i % (COLORS.length - 1)]; });
+  // 1.9.0 : relevés (stms), numéros reliés à un compte (links), libellés de la banque déjà vus (bk), compte où la carte est prélevée (card)
+  S.stms = S.stms || []; S.links = S.links || {}; S.bk = S.bk || {}; if (!S.cardOk) { const a = cardGuess(); if (a) a.card = 1; S.cardOk = 1; } }
+// Compte où la carte de crédit est sans doute prélevée : le compte en euros le plus utilisé, hors épargne et espèces (modifiable dans sa fiche)
+function cardGuess() {
+  const n = new Map(), ok = S.accounts.filter(a => !a.arch && a.cur === 'EUR' && !isCash(a) && !/pargne|saving|poupan|livret|invest|bourse/.test(norm(a.name)));
+  for (const t of S.txs) if (t.kind === 'expense') n.set(t.acc, (n.get(t.acc) || 0) + 1);
+  return ok.sort((a, b) => (n.get(b.id) || 0) - (n.get(a.id) || 0))[0];
+}
 // Avant la 1.8.0, l'app n'existait qu'en français : une catégorie ou un compte qui porte encore le nom proposé est marqué
 // (def = nom français) pour suivre la langue de l'app tant que l'utilisateur ne le renomme pas.
 function markDefaults() {
@@ -432,6 +485,16 @@ const rate = c => c === 'EUR' ? 1 : S.rates.r[c];
 const toEur = (n, c) => { const r = rate(c); return r ? r2(n / r) : null; };
 const conv = (n, from, to) => { if (from === to) return n; const e = toEur(n, from), r = rate(to); return e == null || !r ? null : r2(e * r); };
 const eurOf = t => t.eur ?? toEur(t.amount, accCur(t.acc)) ?? t.amount;
+// Ce qui compte dans les dépenses et les revenus (1.9.0) : seulement ma part (t.part) d'une dépense « à deux », rien pour un remboursement reçu (t.rb).
+// Les soldes des comptes, eux, utilisent toujours le montant payé (t.amount).
+const statEur = t => t.rb ? 0 : t.part != null && t.amount ? r2(eurOf(t) * t.part / t.amount) : eurOf(t);
+// « On te doit » : ce que j'ai avancé dans les dépenses à deux, moins les remboursements reçus (t.reg : déjà réglé, remis à zéro par l'utilisateur)
+const dueOf = t => t.hidden || t.reg ? 0 : t.part != null && t.kind === 'expense' ? r2(eurOf(t) - statEur(t)) : t.rb && t.kind === 'income' ? -eurOf(t) : 0;
+const owed = () => r2(S.txs.reduce((s, t) => s + dueOf(t), 0));
+// Dépenses à deux et remboursements depuis la dernière fois où tout était réglé
+function owedList() { let s = 0, l = []; for (const t of S.txs.filter(dueOf).sort((a, b) => a.date.localeCompare(b.date))) { s = r2(s + dueOf(t)); l.push(t); if (Math.abs(s) < .005) l = []; } return l; }
+// Moitié d'un montant, au centime supérieur (17,99 € → 9,00 €), ou à l'unité pour une devise sans centimes
+const half = (n, c) => { const k = 10 ** curDec(c); return Math.ceil(Math.round(n * k) / 2) / k; };
 const fmtRate = v => v.toLocaleString(LOC, {maximumSignificantDigits:6});
 const usedCurs = () => { const c = new Set(S.accounts.map(a => a.cur)); for (const t of S.txs) if (t.fx) c.add(t.fx.cur); return [...c].filter(x => x !== 'EUR'); };
 async function fetchRates() {
@@ -459,12 +522,16 @@ const badge = (c, sm) => { if (!c) return `<span class="badge${sm ? ' sm' : ''}"
 // Icône et couleur d'un compte : choisies dans sa fiche, ou devinées d'après son nom et sa devise
 const autoIcon = a => { const n = norm(a.name), bill = {USD:'💵', GBP:'💷', JPY:'💴'}[a.cur];
   return /pargne|saving|poupan|livret|tirelire/.test(n) ? '🐷' : /espece|cash|dinheiro|liquide|numeraire|carteira/.test(n) ? bill || '💶' : /carte|card|cartao/.test(n) ? '💳' : /invest|bourse|\bpea\b|stock|bolsa|acoes|titres/.test(n) ? '📈' : bill || '🏦'; };
+const isCash = a => /espece|cash|dinheiro|liquide|numeraire|carteira|porte ?monnaie|wallet/.test(norm(a.name));
+const hasCard = id => !!(S.accounts.find(a => a.id === id) || {}).card;
 const accIcon = a => a.icon || autoIcon(a), accColor = a => a.color || '#8e8e93';
 const accBadge = (a, sm) => `<span class="badge emo${sm ? ' sm' : ''}" style="background:${esc(accColor(a))}" aria-hidden="true">${esc(accIcon(a))}</span>`;
 // Lignes qui regroupent des informations (Disponible, sous une opération) : seulement l'icône du compte (HTML), son nom lu par les lecteurs d'écran.
 // Le nom revient si un autre compte a la même icône, pour ne pas les confondre.
 const accMini = id => { const a = S.accounts.find(x => x.id === id); if (!a) return '—'; const ic = accIcon(a);
   return S.accounts.some(x => x !== a && accIcon(x) === ic) ? esc(ic + ' ' + a.name) : `<span class="accmini" role="img" aria-label="${esc(a.name)}" title="${esc(a.name)}">${esc(ic)}</span>`; };
+// Marque « payé par carte de crédit » d'une ligne ; le mot revient si un compte a déjà l'icône 💳
+const cardMini = () => S.accounts.some(a => accIcon(a) === '💳') ? `💳 ${esc(T('carte'))}` : `<span class="accmini" role="img" aria-label="${esc(T('Payé par carte'))}" title="${esc(T('Payé par carte'))}">💳</span>`;
 const catPath = id => { const c = cat(id); if (!c) return esc(T('Non classé')); const t = topOf(id); return t === c ? esc(c.name) : `${esc(t.name)} <span class="chev">›</span> ${esc(c.name)}`; };
 
 /* ---------- Récurrences ---------- */
@@ -476,7 +543,7 @@ function advance(r) {
 }
 function runRecurring() {
   const t = today(); let n = 0;
-  for (const r of S.recs) { let guard = 0; while (r.next <= t && guard++ < 400) { const amount = r.fx ? (conv(r.fx.amt, r.fx.cur, accCur(r.acc)) ?? r.amount) : r.amount; S.txs.push({id:uid(), date:r.next, kind:r.kind, amount, amount2:r.amount2, fx:r.fx, eur:toEur(amount, accCur(r.acc)) ?? undefined, cat:r.cat, acc:r.acc, acc2:r.acc2, note:r.note, rec:r.id, demo:r.demo}); n++; advance(r); } }
+  for (const r of S.recs) { let guard = 0; while (r.next <= t && guard++ < 400) { const amount = r.fx ? (conv(r.fx.amt, r.fx.cur, accCur(r.acc)) ?? r.amount) : r.amount; S.txs.push({id:uid(), date:r.next, kind:r.kind, amount, amount2:r.amount2, fx:r.fx, eur:toEur(amount, accCur(r.acc)) ?? undefined, cat:r.cat, acc:r.acc, acc2:r.acc2, note:r.note, rec:r.id, demo:r.demo, card:r.card, rb:r.rb, part:r.part == null ? undefined : amount === r.amount ? r.part : r2(r.part * amount / r.amount)}); n++; advance(r); } }
   if (n) save(); return n;
 }
 
@@ -485,15 +552,15 @@ const inMonth = (m) => S.txs.filter(t => !t.hidden && t.date.startsWith(m));
 // Comptes archivés retirés des graphiques et des totaux (1.9.1) : leurs dépenses et revenus ne comptent nulle part
 const outIds = () => new Set(S.accounts.filter(a => a.noStats).map(a => a.id));
 const isOut = (t, o = outIds()) => t.kind !== 'transfer' && o.has(t.acc);
-const sum = (arr, kind) => { const o = outIds(); return arr.reduce((s, t) => s + (t.kind === kind && !t.adj && !o.has(t.acc) ? eurOf(t) : 0), 0); };
+const sum = (arr, kind) => { const o = outIds(); return arr.reduce((s, t) => s + (t.kind === kind && !t.adj && !o.has(t.acc) ? statEur(t) : 0), 0); };
 function balance(accId) { const a = S.accounts.find(x => x.id === accId); let b = a ? +a.initial || 0 : 0;
   for (const t of S.txs) { if (t.kind === 'income' && t.acc === accId) b += t.amount; if (t.kind === 'expense' && t.acc === accId) b -= t.amount; if (t.kind === 'transfer') { if (t.acc === accId) b -= t.amount; if (t.acc2 === accId) b += t.amount2 ?? t.amount; } }
   return b; }
-function byTop(arr, kind) { const m = new Map(), o = outIds(); for (const t of arr) if (t.kind === kind && !t.adj && !o.has(t.acc)) { const tp = topOf(t.cat); const k = tp ? tp.id : 'none'; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
-function bySub(arr, topId) { const m = new Map(), o = outIds(); for (const t of arr) { if (t.adj || o.has(t.acc)) continue; const tp = topOf(t.cat); if ((tp ? tp.id : 'none') !== topId) continue; const k = !tp ? 'none' : t.cat === tp.id ? '=' + tp.id : t.cat; m.set(k, (m.get(k) || 0) + eurOf(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
+function byTop(arr, kind) { const m = new Map(), o = outIds(); for (const t of arr) if (t.kind === kind && !t.adj && !t.rb && !o.has(t.acc)) { const tp = topOf(t.cat); const k = tp ? tp.id : 'none'; m.set(k, (m.get(k) || 0) + statEur(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
+function bySub(arr, topId) { const m = new Map(), o = outIds(); for (const t of arr) { if (t.adj || t.rb || o.has(t.acc)) continue; const tp = topOf(t.cat); if ((tp ? tp.id : 'none') !== topId) continue; const k = !tp ? 'none' : t.cat === tp.id ? '=' + tp.id : t.cat; m.set(k, (m.get(k) || 0) + statEur(t)); } return [...m].sort((a, b) => b[1] - a[1]); }
 // Filtre de catégorie : id d'une catégorie (principale ou sous-catégorie), '=id' (catégorie sans sous-catégorie) ou 'none' (non classé)
 function fLabel(f, full) { if (f === 'none') return T('Non classé'); if (f[0] === '=') { const c = cat(f.slice(1)); return (full && c ? c.name + ' › ' : '') + T('Sans sous-catégorie'); } const c = cat(f); if (!c) return '?'; const tp = c.parent ? cat(c.parent) : null; return full && tp ? tp.name + ' › ' + c.name : c.name; }
-function catMatch(t, f) { if (f === 'none') return t.kind !== 'transfer' && !t.adj && !topOf(t.cat); if (f[0] === '=') return t.cat === f.slice(1); const c = cat(f); if (!c) return false; if (c.parent) return t.cat === f; const tp = topOf(t.cat); return !!tp && tp.id === f; }
+function catMatch(t, f) { if (f === 'none') return t.kind !== 'transfer' && !t.adj && !t.rb && !topOf(t.cat); if (f[0] === '=') return t.cat === f.slice(1); const c = cat(f); if (!c) return false; if (c.parent) return t.cat === f; const tp = topOf(t.cat); return !!tp && tp.id === f; }
 
 /* ---------- État de l'interface ---------- */
 const U = {tab:'home', sub:'accounts', per:'month', balMode:'all', month:today().slice(0, 7), brk:'expense', open:null, q:'', kind:'all', fcat:'', facc:'', setKind:'expense', allTime:false, selMode:false, sel:new Set()};
@@ -510,20 +577,20 @@ function txRow(t, sel) {
   // sel : absent (ligne normale), 'on' / 'off' (mode sélection), 'dis' (pas sélectionnable)
   const open = sel ? `<button class="row selrow${sel === 'on' ? ' on' : ''}${sel === 'dis' ? ' dis' : ''}" data-act="seltx" data-id="${esc(t.id)}" data-k="${t.kind}" aria-pressed="${sel === 'on'}"${sel === 'dis' ? ' aria-disabled="true"' : ''}><span class="check" aria-hidden="true">✓</span>` : `<button class="row" data-act="edit" data-id="${esc(t.id)}">`;
   if (t.adj) { const ac = accCur(t.acc); return `${open}<span class="badge${sel ? ' sm' : ''}" style="background:var(--fill);color:var(--ink2)">±</span><div class="grow"><div class="t1">${esc(t.note || T('Correction de solde'))}</div><div class="t2">${t.note || S.accounts.length < 2 ? T('Correction de solde') + (S.accounts.length > 1 ? ' · ' : '') : ''}${S.accounts.length > 1 ? accMini(t.acc) : ''}</div></div><span class="num" style="color:var(--ink2)">${t.kind === 'income' ? '+' : '−'}${money(t.amount, ac)}</span></button>`; }
-  const title = isT ? T('Virement') : (t.note || (c ? c.name : T('Non classé')));
-  const sub = isT ? `${accMini(t.acc)} → ${accMini(t.acc2)}` : `<span class="path">${catPath(t.cat)}</span>${S.accounts.length > 1 ? ' · ' + accMini(t.acc) : ''}`;
-  const ac = accCur(t.acc), shown = t.fx || {amt:t.amount, cur:ac};
+  const title = isT ? T('Virement') : (t.note || (t.rb ? T('Remboursement') : c ? c.name : T('Non classé'))), many = S.accounts.length > 1, cd = t.card ? (many ? ' ' : ' · ') + cardMini() : '';
+  const cpt = many && !isT ? accMini(t.acc) : '', sub = isT ? `${accMini(t.acc)}${cd} → ${accMini(t.acc2)}` : `<span class="path">${t.rb ? '👥 ' + esc(T('Remboursement')) : catPath(t.cat)}</span>${cpt ? `<span${cpt[0] === '<' ? ' class="fin"' : ''}> · ${cpt}</span>` : ''}${cd ? `<span class="fin">${cd}</span>` : ''}`;
+  const ac = accCur(t.acc), shown = t.fx || {amt:t.amount, cur:ac}, two = t.part != null, mine = two && t.amount ? r2(shown.amt * t.part / t.amount) : shown.amt;
   const amt = isT ? `<span class="num" style="color:var(--ink2)">${money(t.amount, ac)}${t.amount2 != null && accCur(t.acc2) !== ac ? `<div class="t2 num">→ ${money(t.amount2, accCur(t.acc2))}</div>` : ''}</span>`
-    : `<span class="num ${t.kind === 'income' ? 'pos' : ''}${isOut(t) ? ' out' : ''}">${t.kind === 'income' ? '+' : '−'}${money(shown.amt, shown.cur)}${shown.cur !== 'EUR' ? `<div class="t2 num">≈ ${money(eurOf(t))}</div>` : ''}</span>`;
-  return `${open}${badge(isT ? null : topOf(t.cat), !!sel)}<div class="grow"><div class="t1">${esc(title)}${t.rec ? ' <span class="t2">↻</span>' : ''}</div><div class="t2">${sub}</div></div>${amt}</button>`;
+    : `<span class="num ${t.kind === 'income' && !t.rb ? 'pos' : ''}${isOut(t) ? ' out' : ''}"${t.rb ? ' style="color:var(--ink2)"' : ''}>${t.kind === 'income' ? '+' : '−'}${money(mine, shown.cur)}${shown.cur !== 'EUR' ? `<div class="t2 num">≈ ${money(t.rb ? eurOf(t) : statEur(t))}</div>` : ''}${two ? `<div class="t2 num">👥 ${esc(T('payé {x}', {x:money(shown.amt, shown.cur)}))}</div>` : ''}</span>`;
+  return `${open}${t.rb ? `<span class="badge emo${sel ? ' sm' : ''}" style="background:var(--fill)" aria-hidden="true">👥</span>` : badge(isT ? null : topOf(t.cat), !!sel)}<div class="grow"><div class="t1">${esc(title)}${t.rec ? ' <span class="t2">↻</span>' : ''}</div><div class="t2${isT ? '' : ' ligne'}">${sub}</div></div>${amt}</button>`;
 }
 function render() {
   if (DR) cancelDrag();
   if (U.tab !== 'list') U.selMode = false;
-  const tb = U.tab === 'cats' ? 'more' : U.tab;
+  const tb = ['cats', 'ctl'].includes(U.tab) ? 'more' : U.tab;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tb));
   document.body.classList.toggle('selmode', U.selMode);
-  const v = {home, list, accounts:suivi, more, cats:catsPage}[U.tab]();
+  const v = {home, list, accounts:suivi, more, cats:catsPage, ctl:ctlPage}[U.tab]();
   $('#app').innerHTML = v;
   if (U.tab === 'accounts' && U.sub === 'accounts') { drawEvo(); drawBal(); }
   syncGuard();
@@ -538,6 +605,85 @@ function availSheet() {
   <p class="t2" style="white-space:normal;margin:6px 4px 12px">${T('Choisis les comptes à additionner dans « Disponible », par exemple ton compte courant et tes espèces, mais pas ton épargne.')}</p>
   <div class="card">${actAccs().map(a => `<label class="row plain"><input type="checkbox" data-avail="${esc(a.id)}" ${a.avail !== false ? 'checked' : ''} style="width:24px;min-height:0;flex:none">${accBadge(a, 1)}<div class="grow t1">${esc(a.name)}</div><span class="num">${money(balance(a.id), a.cur)}</span></label>`).join('')}</div>`);
   sheet.querySelectorAll('[data-avail]').forEach(c => c.onchange = () => { const a = S.accounts.find(x => x.id === c.dataset.avail); a.avail = c.checked; save(); render(); });
+}
+/* ---------- Où est l'argent du « Disponible » (1.9.0) ----------
+   Une dépense baisse le Disponible dès qu'elle est notée ; la banque, elle, prélève la carte une fois par mois et certaines dépenses plus tard.
+   whereIs() répartit le Disponible : à la banque, en espèces, carte à prélever, noté mais pas encore passé. Les lignes s'additionnent exactement.
+   Une date confirmée par un relevé contrôlé est sûre ; sinon elle est estimée. */
+// Cartes de crédit Spuerkeess, mois par mois : « jour de clôture / jour de prélèvement, le mois suivant » (calendrier 2026-2027 publié par la banque) :
+// https://www.spuerkeess.lu/fr/particuliers/infos-aide/cartes-de-paiement/quand-est-la-cloture-mensuelle-des-cartes-de-credit/ ; au-delà, estimation 29/7
+const CARD_CAL = {2026:'29/6 26/6 30/7 29/7 28/5 29/7 30/7 29/7 29/7 29/6 28/7 30/7', 2027:'28/5 25/5 30/6 29/7 29/7 29/7 29/6 30/7 29/6 28/5 29/7 30/6'};
+const dayIn = (m, d) => { const [y, mm] = m.split('-').map(Number); return `${m}-${pad(Math.min(d, new Date(y, mm, 0).getDate()))}`; };
+const dayMonth = s => { const x = pdate(s).toLocaleDateString(LOC, {day:'numeric', month:'long'}); return LANG === 'fr' ? x.replace(/^1 /, '1er ') : x; };
+const stmOf = id => id ? S.stms.find(s => s.id === id) : undefined;
+// Relevé de carte du mois m : clôture et prélèvement (ceux du vrai relevé s'il a été contrôlé)
+function cardCycle(m, acc) {
+  const s = S.stms.find(s => s.k === 'carte' && s.acc === acc && s.au.startsWith(m)), [c, d] = ((CARD_CAL[m.slice(0, 4)] || '').split(' ')[+m.slice(5) - 1] || '29/7').split('/').map(Number);
+  return {close:s ? s.au : dayIn(m, c), debit:s && s.deb ? s.deb.d : dayIn(shiftMonth(m, 1), d), done:!!s};
+}
+// Jour où la banque prélève un achat par carte (attendu sur le prochain relevé : celui d'après les relevés déjà contrôlés)
+function cardDue(t) {
+  const s = stmOf(t.chk); if (s && s.k === 'carte') return s.deb ? s.deb.d : cardCycle(s.au.slice(0, 7), s.acc).debit;
+  let m = t.date.slice(0, 7), c = cardCycle(m, t.acc); if (t.date > c.close) c = cardCycle(m = shiftMonth(m, 1), t.acc);
+  while (t.wait && c.done) c = cardCycle(m = shiftMonth(m, 1), t.acc);
+  return c.debit;
+}
+// Nom d'une opération pour l'app : les mots de son libellé, sinon sa catégorie. S.bk retient, pour chaque libellé de la banque, ce nom (n) et le jour habituel (j)
+const opKey = t => ruleKey(t.note || '') || 'cat:' + t.cat;
+// Jour où une opération notée (hors carte) passera à la banque : [date, sûre ?], ['', …] si elle est en attente du prochain relevé, null si elle est déjà passée
+function dueDay(t, d, days) {
+  if (t.chk) return t.bd > d ? [t.bd, true] : null; if (t.wait) return ['', false]; if (t.date > d) return [t.date, true];
+  const j = t.date.slice(0, 7) === d.slice(0, 7) ? days.get(opKey(t)) : 0; return j > +d.slice(8) ? [dayIn(d.slice(0, 7), j), false] : null;
+}
+function whereIs(d = today(), comptes = availAccs()) {
+  const days = new Map(Object.values(S.bk).filter(b => b.j).map(b => [b.n, b.j])), l = {card:[], note:[], recv:[]};
+  const accs = comptes.map(a => ({a, cash:isCash(a), bal:balance(a.id), card:0, note:0, recv:0})), by = new Map(accs.filter(x => !x.cash).map(x => [x.a.id, x]));
+  const put = (id, k, v, t, day, sure) => { const x = by.get(id); if (x) { x[k] += v; l[k].push([t, day, sure]); } };
+  for (const t of S.txs) { if (t.hidden || t.adj) continue; let w;
+    if (t.card) { const day = cardDue(t); if (day > d) put(t.acc, 'card', t.kind === 'income' ? -t.amount : t.amount, t, day, !!t.chk); }
+    else if (by.has(t.acc) && (w = dueDay(t, d, days))) put(t.acc, t.kind === 'income' ? 'recv' : 'note', t.amount, t, w[0], w[1]);
+    if (t.kind === 'transfer' && (t.chk2 ? t.bd2 : t.date) > d) put(t.acc2, 'recv', t.amount2 ?? t.amount, t, t.date, true); }
+  const tot = {dispo:0, cash:0, card:0, note:0, recv:0}, e = (v, c) => r2(toEur(v, c) ?? 0);
+  for (const x of accs) { const c = x.a.cur; tot.dispo += e(x.bal, c); if (x.cash) tot.cash += e(x.bal, c); for (const k of ['card', 'note', 'recv']) tot[k] += e(x[k], c); }
+  for (const k in tot) tot[k] = r2(tot[k]); tot.bank = r2(tot.dispo - tot.cash + tot.card + tot.note - tot.recv);
+  return {accs, tot, l};
+}
+// Lignes sous le « Disponible » : les toucher montre le détail
+const nowRow = (k, label, v) => `<button class="li" data-act="now" data-k="${k}"><span class="grow">${label}</span><b class="num">${v < 0 ? '−' : ''}${money(Math.abs(v))}</b><span class="chev" aria-hidden="true">›</span></button>`;
+function nowCard() {
+  const w = whereIs(), t = w.tot, due = owed(), l = [];
+  if (t.card || t.note || t.recv) {
+    l.push(nowRow('bank', '🏦 ' + T('À la banque'), t.bank)); if (t.cash) l.push(nowRow('cash', '💶 ' + T('En espèces'), t.cash));
+    if (t.card) l.push(nowRow('card', '💳 ' + T('Carte, à prélever'), -t.card)); if (t.note) l.push(nowRow('note', '📅 ' + T('Noté, pas encore prélevé'), -t.note)); if (t.recv) l.push(nowRow('recv', '📥 ' + T('Noté, pas encore reçu'), t.recv));
+  }
+  if (Math.abs(due) >= .005) l.push(due > 0 ? nowRow('owed', '👥 ' + T('On te doit'), due) : nowRow('owed', '👥 ' + T('Reçu en trop'), -due));
+  return l.length ? `<div class="card now">${l.join('')}</div>` : '';
+}
+function nowSheet(k) {
+  if (k === 'owed') { owedSheet(); return; }
+  const w = whereIs(), t = w.tot, sg = (v, c) => (v < 0 ? '−' : '') + money(Math.abs(v), c), head = x => `<div class="sheethead"><span style="width:60px"></span><b>${x}</b><button class="link" data-act="close" style="font-weight:600">OK</button></div>`, p = x => `<p class="t2 wrap" style="margin:6px 4px 12px">${x}</p>`;
+  const accs = f => `<div class="card">${w.accs.filter(f).map(x => `<div class="row plain">${accBadge(x.a)}<div class="grow"><div class="t1">${esc(x.a.name)}</div>${x.cash ? '' : `<div class="t2">${T('Dans l\'app : {x}', {x:esc(sg(x.bal, x.a.cur))})}</div>`}</div><b class="num">${sg(x.cash ? x.bal : r2(x.bal + x.card + x.note - x.recv), x.a.cur)}</b></div>`).join('')}</div>`;
+  if (k === 'bank') openSheet(`${head('🏦 ' + T('À la banque'))}${p(T('Ce que l\'app de ta banque devrait afficher aujourd\'hui.'))}${accs(x => !x.cash)}
+    <h2>${T('Comment c\'est calculé')}</h2><div class="card">${[[T('Disponible'), t.dispo], ['💶 ' + T('En espèces'), -t.cash], ['💳 ' + T('Carte, à prélever'), t.card], ['📅 ' + T('Noté, pas encore prélevé'), t.note], ['📥 ' + T('Noté, pas encore reçu'), -t.recv]].filter((x, i) => !i || x[1]).map(([l, v], i) => `<div class="li"><span class="grow">${l}</span><span class="num">${i && v > 0 ? '+' : ''}${sg(v)}</span></div>`).join('')}<div class="li"><b class="grow">🏦 ${T('À la banque')}</b><b class="num">${sg(t.bank)}</b></div></div>
+    <small class="note" style="margin:8px 4px">${T('Les dates de prélèvement sont estimées tant que tes relevés ne les ont pas confirmées.')}</small>`);
+  else if (k === 'cash') openSheet(`${head('💶 ' + T('En espèces'))}${accs(x => x.cash)}`);
+  else {
+    const g = new Map(); for (const [x, day, sure] of w.l[k]) { const id = day || 'wait'; if (!g.has(id)) g.set(id, {sure:false, tot:0, x:[]}); const o = g.get(id); o.sure = o.sure || sure; o.x.push(x); o.tot += (k === 'card' && x.kind === 'income' ? -1 : 1) * (toEur(x.amount, accCur(x.acc)) ?? 0); }
+    const title = (id, sure) => id === 'wait' ? T('En attente du prochain relevé') : k === 'recv' ? (sure ? T('Le {d}', {d:dayMonth(id)}) : T('Vers le {d}', {d:dayMonth(id)})) : sure ? T('Prélèvement le {d}', {d:dayMonth(id)}) : T('Prélèvement vers le {d}', {d:dayMonth(id)});
+    openSheet(`${head(k === 'card' ? '💳 ' + T('Carte, à prélever') : k === 'note' ? '📅 ' + T('Noté, pas encore prélevé') : '📥 ' + T('Noté, pas encore reçu'))}${p(k === 'card' ? T('Déjà retiré de ton disponible, mais ta banque le prélèvera en une fois.') : k === 'note' ? T('Déjà retiré de ton disponible, mais pas encore débité par ta banque.') : T('Déjà ajouté à ton disponible, mais pas encore reçu par ta banque.'))}
+    ${[...g].sort((a, b) => a[0].localeCompare(b[0])).map(([id, o]) => `<div class="daytitle"><span>${esc(title(id, o.sure))}</span><span class="num">${sg(k === 'recv' ? o.tot : -o.tot)}</span></div><div class="card">${o.x.sort((a, b) => b.date.localeCompare(a.date)).map(x => txRow(x)).join('')}</div>`).join('')}`);
+  }
+}
+// Détail de « On te doit » : dépenses à deux et remboursements depuis la dernière fois où tout était réglé
+function owedSheet() {
+  const l = owedList().reverse(), due = owed(), sg = v => (v < 0 ? '−' : '') + money(Math.abs(v));
+  openSheet(`<div class="sheethead"><span style="width:60px"></span><b>👥 ${due < 0 ? T('Reçu en trop') : T('On te doit')}</b><button class="link" data-act="close" style="font-weight:600">OK</button></div>
+  <p class="t2 wrap" style="margin:6px 4px 12px">${T('Ce que tu as payé pour quelqu\'un d\'autre, moins ce qu\'on t\'a déjà remboursé.')}</p>
+  <div class="card">${l.map(t => `<button class="row" data-act="edit" data-id="${esc(t.id)}">${t.rb ? '<span class="badge emo" style="background:var(--fill)" aria-hidden="true">👥</span>' : badge(topOf(t.cat))}<div class="grow"><div class="t1">${esc(t.note || (t.rb ? T('Remboursement') : (cat(t.cat) || {name:T('Non classé')}).name))}</div><div class="t2">${esc(shortDate(t.date))} · ${t.rb ? T('reçu') : T('payé {x}', {x:esc(money(eurOf(t)))})}</div></div><span class="num">${sg(dueOf(t))}</span></button>`).join('')}
+  <div class="li" style="border-top:.5px solid var(--sep)"><b class="grow">${due < 0 ? T('Reçu en trop') : T('On te doit')}</b><b class="num" id="owetot">${money(Math.abs(due))}</b></div></div>
+  <div style="margin-top:16px"><button class="btn ghost" id="settle">${T('C\'est réglé : remettre à zéro')}</button></div>
+  <small class="note" style="margin:8px 4px">${T('Remettre à zéro ne change ni tes comptes, ni tes dépenses.')}</small>`);
+  $('#settle').onclick = () => { const done = S.txs.filter(dueOf); for (const t of done) t.reg = 1; save(); closeSheet(); render(); toast(T('Remis à zéro'), () => { for (const t of done) delete t.reg; save(); render(); toast(T('Remise à zéro annulée')); }); };
 }
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 // Rappel de sauvegarde : modifications depuis la dernière sauvegarde et délai dépassé (3 jours max si jamais sauvegardé)
@@ -566,6 +712,7 @@ function banners() {
   let h = '';
   if (U.newVer) h += `<div class="banner"><p>${T('Nouvelle version <b>{v}</b> disponible.', {v:esc(U.newVer)})}</p><button class="link" data-act="reload">${T('Mettre à jour')}</button></div>`;
   if (!storageOk) h += `<div class="banner"><p>${T('<b>Stockage indisponible.</b> Ici, les données ne seront pas gardées. Ouvre l\'app depuis l\'écran d\'accueil de ton iPhone.')}</p></div>`;
+  if (S.ctl) h += `<div class="banner"><p>📄 ${elide(T('<b>Contrôle de {m}</b> en cours.', {m:ctlMois(S.ctl)}))}</p><button class="link" data-act="ctl" style="font-weight:600">${T('Reprendre')}</button></div>`;
   if (S.demo) h += `<div class="banner"><p>${T('Ce sont des <b>données d\'exemple</b> pour te montrer l\'app.')}</p><button class="link" data-act="cleardemo">${T('Commencer à zéro')}</button></div>`;
   else if (backupDue()) { const d = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / 864e5) : null;
     h += `<div class="banner warnb"><p>💾 ${d === null ? T('Tu n\'as encore <b>jamais sauvegardé</b> tes données.') : Tn(d, 'Dernière <b>sauvegarde</b> il y a {n} jour.', 'Dernière <b>sauvegarde</b> il y a {n} jours.')} ${S.chg > 1 ? T('{n} modifications depuis.', {n:S.chg}) : ''} ${T('Elles ne sont que sur ce téléphone.')}</p><div class="bbtns"><button class="link" data-act="export" style="font-weight:600">${T('Sauvegarder')}</button><button class="link" data-act="bksnooze" style="color:var(--ink2)">${T('Plus tard')}</button></div></div>`; }
@@ -588,7 +735,7 @@ function home() {
     const open = U.open === id;
     return `<button class="row" data-act="toggle" data-id="${esc(id)}" aria-expanded="${open}">${badge(c)}<div class="grow"><div class="t1">${esc(c ? c.name : T('Non classé'))}</div>${b ? `<div class="t2">${T('{a} sur {b}', {a:money(v), b:money(b)})}${pct > 1 ? ` · <span class="status" style="color:var(--bad)">${T('dépassé de {a}', {a:money(v - b)})}</span>` : ''}</div><div class="meter"><i style="width:${Math.min(100, pct * 100)}%;background:${col}"></i></div>` : `<div class="t2">${T('{p} % du total', {p:Math.round(v / tot * 100)})}</div>`}</div><span class="num">${money(v)}</span></button>${open ? `<div class="sub">${bySub(tx.filter(t => t.kind === U.brk), id).map(([k, x]) => `<button data-act="gosub" data-id="${esc(k)}"><span class="grow">${esc(fLabel(k))}</span><span class="num">${money(x)}</span><span class="chev">›</span></button>`).join('')}${id !== 'none' ? `<button data-act="gosub" data-id="${esc(id)}" class="suball"><span class="grow">${T('Tout voir dans {x}', {x:esc(c ? c.name : '')})}</span><span class="chev">›</span></button>` : ''}</div>` : ''}`; }).join('');
   const recent = tx.filter(t => t.date <= today()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-  return `<h1>${T('Mes finances')}</h1>${banners()}${availCard()}${periodBar()}
+  return `<h1>${T('Mes finances')}</h1>${banners()}${availCard()}${nowCard()}${periodBar()}
   <div class="card hero"><div class="lbl">${Y ? T('Solde de l\'année') : T('Solde du mois')}</div><div class="big ${inc - exp >= 0 ? 'pos' : ''}">${inc - exp >= 0 ? '+' : '−'}${money(Math.abs(inc - exp))}</div>
    <div class="duo"><div><div class="delta">${T('Revenus')}</div><div class="v pos">${money(inc)}</div></div><div><div class="delta">${T('Dépenses')}</div><div class="v">${money(exp)}</div>${dp !== null ? `<div class="delta">${T('{d} % vs {p}', {d:(dp > 0 ? '+' : '') + dp, p:Y ? esc(prevKey()) : MOIS[+shiftMonth(U.month, -1).slice(5) - 1]})}</div>` : ''}</div></div>${Y && (inc || exp) ? `<div class="t2" style="margin-top:10px;white-space:normal">${nM < 12 ? T('En moyenne par mois (sur {n} mois) : {inc} de revenus · {exp} de dépenses', {n:nM, inc:`<span class="pos">+${money(inc / nM)}</span>`, exp:'−' + money(exp / nM)}) : T('En moyenne par mois : {inc} de revenus · {exp} de dépenses', {inc:`<span class="pos">+${money(inc / nM)}</span>`, exp:'−' + money(exp / nM)})}</div>` : ''}</div>
   <h2>${T('Répartition par catégorie')}</h2>
@@ -687,7 +834,7 @@ function selCand(tx) {
 }
 const allSelected = tx => { const c = selCand(tx); return c.length > 0 && c.every(t => U.sel.has(t.id)); };
 function selBarHtml() {
-  const m = txById(), n = U.sel.size, k = selKind(); let tot = 0; for (const id of U.sel) { const t = m.get(id); if (t) tot += eurOf(t); }
+  const m = txById(), n = U.sel.size, k = selKind(); let tot = 0; for (const id of U.sel) { const t = m.get(id); if (t) tot += statEur(t); }
   const head = `<div class="grow"><div class="t1">${n ? kindN(k, n) : T('Aucune sélection')}</div><div class="t2">${n ? money(tot) : T('Touche les opérations')}</div></div>`;
   if (k === 'transfer') return `${head}<button class="btn del" data-act="seldel">${T('Supprimer')}</button>`;
   return `${head}<button class="ib del" data-act="seldel" aria-label="${esc(T('Supprimer la sélection'))}" ${n ? '' : 'disabled'}>${TRASH}</button><button class="btn" data-act="selmove" ${n ? '' : 'disabled'}>${T('Changer de catégorie')}</button>`;
@@ -716,7 +863,7 @@ function list() {
   <div class="chips">${kinds.map(([k, l]) => `<button class="chip ${U.kind === k ? 'on' : ''}" data-act="kind" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="duo" style="margin-bottom:6px"><select id="fcat" aria-label="${esc(T('Filtrer par catégorie'))}"><option value="">${T('Toutes catégories')}</option>${catOpts}</select><select id="facc" aria-label="${esc(T('Filtrer par compte'))}"><option value="">${T('Tous les comptes')}</option>${(o => actAccs().map(o).join('') + (S.accounts.some(a => a.arch) ? `<optgroup label="${esc(T('Comptes archivés'))}">${S.accounts.filter(a => a.arch).map(o).join('')}</optgroup>` : ''))(a => `<option value="${esc(a.id)}" ${U.facc === a.id ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`)}</select></div>
   <small class="note" style="margin:6px 4px">${Tn(tx.length, '{n} opération', '{n} opérations')} · <span class="pos">+${money(tIn)}</span> · −${money(tEx)}${nOut ? '<br>' + Tn(nOut, 'Dont {n} opération grisée, d\'un compte retiré des graphiques : elle n\'est pas comptée.', 'Dont {n} opérations grisées, d\'un compte retiré des graphiques : elles ne sont pas comptées.') : ''}</small>
-  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj || isOut(t, outS) ? 0 : t.kind === 'income' ? eurOf(t) : t.kind === 'expense' ? -eurOf(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · ' + T('à venir') : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(t => txRow(t, selOf(t))).join('')}</div>`; }).join('') : `<div class="card"><p class="empty">${T('Aucune opération ne correspond.')}</p></div>`}
+  ${tx.length ? [...groups].map(([d, arr]) => { const net = arr.reduce((s, t) => s + (t.adj || isOut(t, outS) ? 0 : t.kind === 'income' ? statEur(t) : t.kind === 'expense' ? -statEur(t) : 0), 0); return `<div class="daytitle"><span>${esc(dayLabel(d))}${d > today() ? ' · ' + T('à venir') : ''}</span><span class="num">${net ? (net > 0 ? '+' : '−') + money(Math.abs(net)) : ''}</span></div><div class="card">${arr.map(t => txRow(t, selOf(t))).join('')}</div>`; }).join('') : `<div class="card"><p class="empty">${T('Aucune opération ne correspond.')}</p></div>`}
   ${rest > 0 ? `<button class="btn ghost" data-act="showmore" style="margin-top:16px">${Tn(rest, 'Afficher plus ({n} autre)', 'Afficher plus ({n} autres)')}</button>` : ''}
   ${sm ? `<small class="note" id="selhidden" style="text-align:center">${hidSelT(hidSel)}</small><div class="selbar" id="selbar">${selBarHtml()}</div>` : ''}`;
 }
@@ -743,7 +890,8 @@ function more() {
    <button class="row plain" data-act="fetchrates"><div class="grow"><div class="t1" style="color:var(--acc)">${T('Mettre à jour les taux')}</div><div class="t2">${S.rates.date ? T('Taux du {d}', {d:esc(new Date(S.rates.date).toLocaleDateString(LOC))}) + ' · ' + esc(T(S.rates.src)) : T('Jamais mis à jour')}</div></div></button>
    <button class="row plain" data-act="rate"><div class="t1 grow" style="color:var(--acc)">${T('Saisir un taux à la main')}</div></button></div>
   <small class="note">${T('Les totaux, budgets et graphiques sont en euros. Chaque opération garde sa valeur en euros au taux du jour de sa saisie ; seuls les soldes des comptes en devise utilisent le dernier taux.')}</small>
-  <h2>${T('Relevé bancaire')}</h2><div class="card"><button class="row plain" data-act="import"><div class="grow"><div class="t1" style="color:var(--acc)">${T('Importer un relevé (CSV)')}</div><div class="t2">${T('Exporté depuis S-Net / l\'app Spuerkess ou une autre banque')}</div></div><span class="chev">›</span></button>
+  <h2>${T('Relevé bancaire')}</h2><div class="card"><button class="row plain" data-act="ctl"><div class="grow"><div class="t1" style="color:var(--acc)">${T('Contrôler le mois avec mes relevés')}</div><div class="t2 wrap">${T('PDF Spuerkeess du compte et de la carte, lus sur ton téléphone')}</div></div><span class="chev">›</span></button>
+   <button class="row plain" data-act="import"><div class="grow"><div class="t1" style="color:var(--acc)">${T('Importer un relevé (CSV)')}</div><div class="t2">${T('Exporté depuis S-Net / l\'app Spuerkess ou une autre banque')}</div></div><span class="chev">›</span></button>
    <button class="row plain" data-act="mmb"><div class="grow"><div class="t1" style="color:var(--acc)">${T('Importer depuis l\'ancienne app')}</div><div class="t2">${T('Fichier .mmbackup de « Gestion des dépenses et budget »')}</div></div><span class="chev">›</span></button>
    ${S.txs.some(t => t.imp && String(t.imp).startsWith('mmb')) ? `<button class="row plain" data-act="undommb"><div class="t1 grow" style="color:var(--bad)">${T('Annuler l\'import de l\'ancienne app')}</div></button>` : ''}
    <button class="row plain" data-act="rules"><div class="grow"><div class="t1">${T('Règles de classement automatique')}</div><div class="t2">${Tn(S.rules.length, '{n} règle apprise', '{n} règles apprises')}</div></div><span class="chev">›</span></button></div>
@@ -863,7 +1011,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function closeSheet() { dropFocus(); scrim.classList.remove('open'); sheet.innerHTML = ''; document.body.style.overflow = ''; PK = null; syncGuard(); }
 scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
 function toast(m, undo) { const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button data-act="undo">${T('Annuler')}</button>` : ''}`; toast.undo = undo || null; t.style.display = 'flex'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; toast.undo = null; }, undo ? 6000 : 2200); }
-function ask(msg, ok, fn) { openSheet(`<div class="sheethead"><span></span><b>${T('Confirmer')}</b><button class="link" data-act="close">${T('Annuler')}</button></div><p style="margin:12px 4px 20px">${esc(msg)}</p><button class="btn" style="background:var(--bad)" id="okask">${esc(ok)}</button>`); $('#okask').onclick = () => { closeSheet(); fn(); }; }
+function ask(msg, ok, fn, calm) { openSheet(`<div class="sheethead"><span></span><b>${T('Confirmer')}</b><button class="link" data-act="close">${T('Annuler')}</button></div><p style="margin:12px 4px 20px">${esc(msg)}</p><button class="btn"${calm ? '' : ' style="background:var(--bad)"'} id="okask">${esc(ok)}</button>`); $('#okask').onclick = () => { closeSheet(); fn(); }; }
 
 /* Sélecteur de catégorie partagé (saisie d'une opération, changement de catégorie en lot), avec ajout rapide.
    st = {kind, pick (catégorie principale choisie), cat (catégorie ou sous-catégorie retenue), adding ('cat' | 'sub' | null)} */
@@ -893,7 +1041,9 @@ function focusNew() { const i = $('#fnewname'); if (!i) return; i.focus(); setTi
 let F;
 function txForm(t) {
   F = t ? {...t, freq:'', cur:t.fx ? t.fx.cur : accCur(t.acc), val:t.fx ? t.fx.amt : t.amount, deb:t.fx ? t.amount : '', amt2:t.amount2 ?? ''} : {kind:'expense', val:'', deb:'', amt2:'', cat:null, acc:S.lastAcc && actAccs().some(a => a.id === S.lastAcc) ? S.lastAcc : (actAccs()[0] || S.accounts[0] || {}).id, acc2:(actAccs()[1] || S.accounts[1] || {}).id, date:today(), note:'', freq:''};
-  if (!t) F.cur = accCur(F.acc);
+  if (!t) { F.cur = accCur(F.acc); F.card = S.lastCard && hasCard(F.acc) ? 1 : undefined; }
+  // « À deux » : F.pt est ma part telle que tapée, dans la devise payée ; vide = la moitié
+  F.two = F.part != null; F.pt = !F.two || Math.abs(F.part - half(F.amount, accCur(F.acc))) < .005 ? '' : F.fx ? r2(F.part * F.fx.amt / F.amount) : F.part;
   F.pick = F.cat ? (topOf(F.cat) || {}).id : null; F.adding = null; F.calc = null;
   drawForm();
 }
@@ -907,9 +1057,9 @@ function drawForm() {
   openSheet(`<div class="sheethead"><button class="link" data-act="close">${T('Annuler')}</button><b>${F.id ? T('Modifier') : T('Nouvelle opération')}</b><button class="link" data-act="savetx" style="font-weight:600">OK</button></div>
   <div class="seg"><button data-act="fkind" data-k="expense" class="${F.kind === 'expense' ? 'on' : ''}">${T('Dépense')}</button><button data-act="fkind" data-k="income" class="${F.kind === 'income' ? 'on' : ''}">${T('Revenu')}</button><button data-act="fkind" data-k="transfer" class="${isT ? 'on' : ''}">${T('Virement')}</button></div>
   <div class="amtrow"><input class="amount ${F.kind === 'income' ? 'pos' : ''}" id="famt" inputmode="decimal" placeholder="${dstr('0.00')}" aria-label="${esc(T('Montant'))}" value="${F.val === '' ? '' : esc(dstr(F.val))}" autocomplete="off"><button type="button" class="ib calcbtn${F.calc ? ' on' : ''}" data-act="calc" aria-label="${esc(T('Calculette'))}" aria-expanded="${!!F.calc}">🧮</button>${isT ? `<span class="curtag">${accCur(F.acc)}</span>` : `<select id="fcur" class="cursel" aria-label="${esc(T('Devise'))}">${CURS.map(c => `<option value="${c}" ${c === F.cur ? 'selected' : ''}>${c}</option>`).join('')}</select>`}</div>
-  ${F.calc ? calcHtml() : ''}<div id="fxbox">${fxBox()}</div>
+  ${F.calc ? calcHtml() : ''}<div id="fxbox">${fxBox()}</div>${payBox()}${chkNote()}
   ${isT ? `<div class="duo"><div class="field" style="margin:0"><label for="facc1">${T('De')}</label><select id="facc1">${accOpts(F.acc)}</select></div><div class="field" style="margin:0"><label for="facc2">${T('Vers')}</label><select id="facc2">${accOpts(F.acc2)}</select></div></div>` :
-  catPicker(F, T('Choisis une catégorie (la sous-catégorie est facultative)'))}
+  F.kind === 'income' && F.rb ? '' : catPicker(F, T('Choisis une catégorie (la sous-catégorie est facultative)'))}
   ${F.adj && !F.cat ? `<small class="note" style="margin:8px 4px">${T('Correction de solde : elle compte dans le solde du compte, pas dans les dépenses ni les revenus. Choisis une catégorie pour en faire une vraie opération.')}</small>` : ''}
   <div class="field"><label for="fnote">${T('Libellé')}</label><input id="fnote" placeholder="${esc(T('ex. Cactus Bascharage'))}" value="${esc(F.note)}" autocomplete="off"></div>
   <div class="duo" style="margin-top:12px"><div class="field" style="margin:0"><label for="fdate">${T('Date')}</label><input type="date" id="fdate" value="${esc(F.date)}"></div>${isT ? '' : `<div class="field" style="margin:0"><label for="facc1">${T('Compte')}</label><select id="facc1">${accOpts(F.acc)}</select></div>`}</div>
@@ -917,6 +1067,22 @@ function drawForm() {
   <div style="margin-top:18px"><button class="btn" data-act="savetx">${T('Enregistrer')}</button></div>
   ${F.id ? `<div style="margin-top:8px"><button class="btn danger" data-act="deltx">${T('Supprimer l\'opération')}</button></div>` : ''}`);
 }
+// Opération retrouvée sur un relevé contrôlé : lequel, et le jour où la banque l'a passée
+function chkNote() { const s = stmOf(F.chk) || stmOf(F.chk2); return s ? `<small class="note" style="margin:10px 4px 0">✅ ${elide(T('Sur le relevé de {m}', {m:MOIS[+s.au.slice(5, 7) - 1]}))}${F.chk && F.bd ? ' · ' + T('passée à la banque le {d}', {d:dayMonth(F.bd)}) : ''}</small>` : ''; }
+// « Payé avec » (compte ou carte de crédit), « À deux » (seule ma part compte dans les dépenses), ou remboursement reçu
+const swBtn = (act, on, label, plus = '') => `<button type="button" class="sw" role="switch" data-act="${act}"${plus} aria-checked="${!!on}"><span>${label}</span><i aria-hidden="true"></i></button>`;
+const twoOk = () => F.kind === 'expense' && !(F.adj && !F.cat);
+function twoNow() { const v = Math.abs(parseNum(F.val)) || 0, h = half(v, F.cur || 'EUR'), s = String(F.pt ?? '').trim(), p = s ? parseNum(s) : h; return {v, h, p, own:!!s, ok:p >= 0 && p <= v + .004}; }
+const twoOwe = w => money(w.ok ? Math.max(0, w.v - w.p) : 0, F.cur);
+function payBox() {
+  const cd = (F.kind === 'expense' && hasCard(F.acc)) || F.card, two = twoOk(), due = F.kind === 'income' && !(F.adj && !F.cat) ? owed() : 0, rb = F.kind === 'income' && (F.rb || Math.abs(due) >= .005), w = two && F.two ? twoNow() : null;
+  if (!cd && !two && !rb) return '';
+  return `<div class="card fopt">${cd ? `<div class="li"><span id="fpaid">${T('Payé avec')}</span><div class="seg" role="group" aria-labelledby="fpaid"><button type="button" data-act="fcard" data-k="0" class="${F.card ? '' : 'on'}" aria-pressed="${!F.card}">🏦 ${T('Compte')}</button><button type="button" data-act="fcard" data-k="1" class="${F.card ? 'on' : ''}" aria-pressed="${!!F.card}">💳 ${T('Carte')}</button></div></div>` : ''}
+  ${two ? `<div class="li">${swBtn('ftwo', F.two, '👥 ' + T('À deux'))}</div>${w ? `<div class="li"><label for="fpart">${T('Ta part, comptée dans tes dépenses')}</label><input id="fpart" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="${esc(dstr(w.h.toFixed(curDec(F.cur))))}" value="${esc(dstr(F.pt))}"></div><div class="li"><span>${F.reg ? T('On te devait (réglé)') : T('On te doit')}</span><b class="num" id="fowe">${twoOwe(w)}</b></div>` : ''}` : ''}
+  ${rb ? `<div class="li">${swBtn('frb', F.rb, '👥 ' + T('Remboursement de dépenses à deux'))}</div>` : ''}</div>${F.kind === 'income' && F.rb ? `<small class="note" style="margin:6px 4px 0">${T('Il n\'est pas compté comme un revenu : il est retiré de « On te doit ».')}</small>` : ''}`;
+}
+// Le montant ou ma part change : la moitié proposée et « On te doit » suivent, sans redessiner la fiche
+function twoLive() { const i = $('#fpart'), o = $('#fowe'); if (!i || !o) return; const w = twoNow(); i.placeholder = dstr(w.h.toFixed(curDec(F.cur))); o.textContent = twoOwe(w); }
 function fxBox() {
   const ac = accCur(F.acc), v = Math.abs(parseNum(F.val));
   if (F.kind === 'transfer') { const c2 = accCur(F.acc2); if (c2 === ac) return ''; const est = v > 0 ? conv(v, ac, c2) : null;
@@ -926,7 +1092,7 @@ function fxBox() {
   return `<div class="field"><label for="fdeb">${T('Montant débité du compte ({c})', {c:ac})}</label><input id="fdeb" inputmode="decimal" placeholder="${est != null ? esc(dstr(est)) : dstr('0.00')}" value="${esc(dstr(F.deb))}"></div><small class="note" style="margin:4px">${rateHint(F.cur, ac)} ${T('Laisse vide pour utiliser ce taux, ou recopie le montant exact de ton relevé (frais de change compris).')}</small>`;
 }
 function rateHint(a, b) { const r = conv(1, a, b); return r == null ? T('{x} : saisis le montant à la main, ou ajoute le taux dans Réglages.', {x:`<span style="color:var(--bad)">${T('Taux {a} → {b} inconnu', {a, b})}</span>`}) : T('Taux du jour : 1 {a} = {r} {b}.', {a, b, r:fmtRate(r)}); }
-function readForm() { const g = id => document.getElementById(id); if (g('famt')) F.val = g('famt').value; if (g('fcur')) F.cur = g('fcur').value; if (g('fdeb')) F.deb = g('fdeb').value; if (g('famt2')) F.amt2 = g('famt2').value; if (g('fnote')) F.note = g('fnote').value; if (g('fdate')) F.date = g('fdate').value || today(); if (g('facc1')) F.acc = g('facc1').value; if (g('facc2')) F.acc2 = g('facc2').value; if (g('ffreq')) F.freq = g('ffreq').value; }
+function readForm() { const g = id => document.getElementById(id); if (g('famt')) F.val = g('famt').value; if (g('fcur')) F.cur = g('fcur').value; if (g('fdeb')) F.deb = g('fdeb').value; if (g('famt2')) F.amt2 = g('famt2').value; if (g('fnote')) F.note = g('fnote').value; if (g('fdate')) F.date = g('fdate').value || today(); if (g('facc1')) F.acc = g('facc1').value; if (g('facc2')) F.acc2 = g('facc2').value; if (g('ffreq')) F.freq = g('ffreq').value; if (g('fpart')) F.pt = g('fpart').value; }
 /* Calculette de la fiche d'une opération : pas d'eval, petit analyseur (× et ÷ avant + et −).
    F.calc.e = le calcul tapé, avec « . » comme virgule et + - * / ; « = » met le résultat dans le montant et referme. */
 const CALC_OP = {'+':'+', '-':'−', '*':'×', '/':'÷'};
@@ -977,14 +1143,19 @@ function saveTx() {
   if (F.kind !== 'transfer' && F.cur !== ac) { const d = Math.abs(parseNum(F.deb)); amount = d > 0 ? d : conv(amt, F.cur, ac); if (amount == null) { toast(T('Taux {c} inconnu : indique le montant débité', {c:F.cur})); return; } fx = {amt:r2(amt), cur:F.cur}; }
   if (F.kind === 'transfer' && accCur(F.acc2) !== ac) { const d = Math.abs(parseNum(F.amt2)); amount2 = d > 0 ? d : conv(amt, ac, accCur(F.acc2)); if (amount2 == null) { toast(T('Taux inconnu : indique le montant reçu')); return; } amount2 = r2(amount2); }
   const eur = toEur(amount, ac); if (eur == null) { toast(T('Taux {c} inconnu : ajoute-le dans Réglages › Devises', {c:ac})); return; }
-  if (F.kind !== 'transfer' && !F.cat && !F.adj) { toast(T('Choisis une catégorie')); return; }
+  const rb = F.kind === 'income' && F.rb ? 1 : undefined;
+  if (F.kind !== 'transfer' && !F.cat && !F.adj && !rb) { toast(T('Choisis une catégorie')); return; }
   if (F.kind === 'transfer' && F.acc === F.acc2) { toast(T('Choisis deux comptes différents')); return; }
-  const rec = {adj:F.adj && !F.cat && F.kind !== 'transfer' ? 1 : undefined, kind:F.kind, amount:r2(amount), amount2, fx, eur, cat:F.kind === 'transfer' ? null : F.cat, acc:F.acc, acc2:F.kind === 'transfer' ? F.acc2 : undefined, date:F.date, note:F.note.trim()};
-  if (F.id) { const t = S.txs.find(x => x.id === F.id); if (t.eur != null && t.acc === rec.acc && Math.abs(t.amount - rec.amount) < .005) rec.eur = t.eur; Object.assign(t, rec); }
+  let part; if (F.two && twoOk()) { const w = twoNow(); if (!w.ok) { toast(T('Ta part doit être entre 0 et le montant payé')); $('#fpart').focus(); return; } part = !w.own ? half(amount, ac) : F.cur === ac ? r2(w.p) : r2(amount * w.p / w.v); }
+  const rec = {adj:F.adj && !F.cat && F.kind !== 'transfer' ? 1 : undefined, kind:F.kind, card:F.card ? 1 : undefined, part, rb, amount:r2(amount), amount2, fx, eur, cat:F.kind === 'transfer' ? null : F.cat, acc:F.acc, acc2:F.kind === 'transfer' ? F.acc2 : undefined, date:F.date, note:F.note.trim()};
+  if (F.id) { const t = S.txs.find(x => x.id === F.id); if (t.eur != null && t.acc === rec.acc && Math.abs(t.amount - rec.amount) < .005) rec.eur = t.eur;
+    // Vérifiée sur un relevé, puis changée : elle n'est plus vérifiée
+    const autre = t.kind !== rec.kind || Math.abs(t.amount - rec.amount) >= .005; if (autre || t.acc !== rec.acc || !t.card !== !rec.card) { delete t.chk; delete t.bd; } if (autre || t.acc2 !== rec.acc2) { delete t.chk2; delete t.bd2; }
+    Object.assign(t, rec); }
   else if (F.freq) { const d = pdate(F.date); S.recs.push({id:uid(), ...rec, date:undefined, freq:F.freq, day:d.getDate(), next:F.date}); runRecurring(); }
   else S.txs.push({id:uid(), ...rec});
   if (rec.note && rec.cat && F.kind !== 'transfer') learn(rec.note, rec.cat);
-  S.lastAcc = F.acc; save(); closeSheet(); U.month = F.date.slice(0, 7); render(); toast(F.id ? T('Modifiée') : F.freq ? T('Opération récurrente créée') : T('Ajoutée'));
+  S.lastAcc = F.acc; if (F.kind === 'expense' && hasCard(F.acc)) S.lastCard = F.card ? 1 : 0; save(); closeSheet(); U.month = F.date.slice(0, 7); render(); toast(F.id ? T('Modifiée') : F.freq ? T('Opération récurrente créée') : T('Ajoutée'));
 }
 
 /* Changement de catégorie en lot (mode sélection d'Opérations) */
@@ -993,9 +1164,9 @@ function moveSheet() { if (!U.sel.size) return; M = {ids:[...U.sel], kind:selKin
 function drawMove() {
   const keep = scrim.classList.contains('open') ? sheet.scrollTop : 0; setTimeout(() => { sheet.scrollTop = keep; });
   PK = {st:M, draw:drawMove, read() {}};
-  const m = txById(), txs = M.ids.map(id => m.get(id)).filter(Boolean), n = txs.length, tot = txs.reduce((s, t) => s + eurOf(t), 0), froms = [...new Set(txs.map(t => t.cat || ''))];
+  const m = txById(), txs = M.ids.map(id => m.get(id)).filter(Boolean), n = txs.length, tot = txs.reduce((s, t) => s + statEur(t), 0), froms = [...new Set(txs.map(t => t.cat || ''))];
   openSheet(`<div class="sheethead"><button class="link" data-act="close">${T('Annuler')}</button><b>${T('Changer de catégorie')}</b><span style="width:60px"></span></div>
-  <div class="card pad" style="margin-top:6px"><div class="t1" style="font-weight:600">${kindN(M.kind === 'income' ? 'income' : 'expense', n)} · ${money(tot)}</div><div class="t2 wrap">${froms.length === 1 ? T('Actuellement : {x}', {x:froms[0] ? catPath(froms[0]) : T('Correction de solde')}) : T('Actuellement dans {n} catégories différentes', {n:froms.length})}</div></div>
+  <div class="card pad" style="margin-top:6px"><div class="t1" style="font-weight:600">${kindN(M.kind === 'income' ? 'income' : 'expense', n)} · ${money(tot)}</div><div class="t2 wrap">${froms.length === 1 ? T('Actuellement : {x}', {x:froms[0] ? catPath(froms[0]) : txs[0] && txs[0].rb ? T('Remboursement') : T('Correction de solde')}) : T('Actuellement dans {n} catégories différentes', {n:froms.length})}</div></div>
   ${catPicker(M, T('Choisis la nouvelle catégorie (et si tu veux une sous-catégorie)'))}
   <div style="margin-top:18px"><button class="btn" data-act="movego" ${M.cat ? '' : 'disabled'}>${n > 1 ? T('Déplacer les {n} opérations', {n}) : T('Déplacer l\'opération')}</button></div>
   <small class="note" style="margin:8px 4px">${T('Tu pourras annuler juste après. Les libellés déplacés servent aussi au classement automatique des prochains imports.')}</small>`);
@@ -1134,6 +1305,12 @@ function wireAcc(a) {
     save(); closeSheet(); render(); toast(T('« {x} » archivé', {x:a.name}), () => { unarch(a); S.recs.push(...recs); if (t) S.txs = S.txs.filter(x => x !== t); S.lastAcc = last; save(); render(); toast(T('Archivage annulé')); }); };
   const un = $('#aunarch'); if (un) un.onclick = () => { unarch(a); save(); closeSheet(); render(); toast(T('« {x} » réactivé', {x:a.name})); };
 }
+// Compte supprimé (to vide) ou fusionné dans un autre : ses relevés et leurs numéros suivent
+function relink(from, to) {
+  for (const k in S.links) if (S.links[k] === from) { if (to) S.links[k] = to; else delete S.links[k]; }
+  S.stms = S.stms.filter(s => to || s.acc !== from); for (const s of S.stms) if (s.acc === from) s.acc = to;
+  if (S.ctl) for (const s of S.ctl.stms) if (s.acc === from) s.acc = to || (stmAccs()[0] || {}).id;
+}
 function accForm(id) {
   const a = id ? S.accounts.find(x => x.id === id) : {name:'', initial:0}; const used = id && S.txs.some(t => t.acc === id || t.acc2 === id), bal = id ? balance(id) : 0, nRec = id ? S.recs.filter(r => r.acc === id || r.acc2 === id).length : 0;
   const A = {icon:id ? accIcon(a) : '🏦', color:id ? accColor(a) : COLORS[S.accounts.length % (COLORS.length - 1)]};
@@ -1144,24 +1321,25 @@ function accForm(id) {
   <div class="field"><label>${T('Couleur')}</label><div class="swatches">${COLORS.map(col => `<button type="button" data-acol="${col}" class="${col === A.color ? 'on' : ''}" style="background:${col}" aria-label="${esc(T('Couleur {c}', {c:col}))}"></button>`).join('')}</div></div>
   <div class="field"><label for="acur">${T('Devise du compte')}</label><select id="acur" ${used ? 'disabled' : ''}>${curOpts(a.cur || 'EUR')}</select>${used ? `<small class="note" style="margin:0 4px">${T('La devise ne peut plus changer : des opérations utilisent ce compte.')}</small>` : ''}</div>
   <label class="card pad" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="aavail" ${a.avail !== false && !(id == null && false) ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>${T('Compter dans le solde <b>disponible</b> (décoche pour un compte épargne)')}</span></label>
+  ${id && isCash(a) ? '' : `<label class="card pad" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="acard" ${a.card ? 'checked' : ''} style="width:22px;min-height:0;flex:none"><span>${T('💳 Une carte de crédit est prélevée sur ce compte')}<small class="t2 wrap" style="display:block;margin-top:2px">${T('Quand tu ajoutes une dépense, tu choisis alors si elle est payée par le compte ou par la carte.')}</small></span></label>`}
   <div class="field"><label for="ainit">${T('Solde de départ')}</label><input id="ainit" inputmode="decimal" value="${esc(dstr(a.initial || 0))}"></div>
   <small class="note" style="margin:8px 4px">${T('Le solde affiché = solde de départ + revenus − dépenses ± virements.')}${id ? ' ' + T('Une opération oubliée ? Utilise plutôt « Corriger le solde » : le solde de départ change tout l\'historique, la correction seulement à partir de sa date.') : ''}</small>
   <div style="margin-top:18px"><button class="btn" id="asave">${T('Enregistrer')}</button></div>
   ${id && used ? (() => { const others = S.accounts.filter(x => x.id !== id && x.cur === a.cur && !x.arch); return `<h2>${T('Fusionner')}</h2><div class="card pad"><p class="t2" style="white-space:normal;margin:0 0 10px">${T('Déplace toutes les opérations de « {x} » et son solde de départ vers un autre compte en {c}, puis supprime « {x} ».', {x:esc(a.name), c:esc(a.cur)})}</p>${others.length ? `<select id="amerge"><option value="">${T('Choisir le compte qui reste…')}</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(money(balance(x.id), x.cur))})</option>`).join('')}</select><button class="btn ghost" id="amergego" style="margin-top:10px">${T('Fusionner')}</button>` : `<p class="t2" style="margin:0">${T('Aucun autre compte en {c}.', {c:esc(a.cur)})}</p>`}</div>`; })() : ''}
   ${id ? archBox(a, bal, nRec) : ''}
   ${id ? `<div style="margin-top:12px"><button class="btn danger" id="adel">${used ? Tn(S.txs.filter(t => t.acc === id || t.acc2 === id).length, 'Supprimer le compte et son opération', 'Supprimer le compte et ses {n} opérations') : T('Supprimer le compte')}</button></div>` : ''}`);
-  $('#asave').onclick = () => { const n = $('#aname').value.trim(); if (!n) { toast(T('Donne un nom')); return; } const init = parseNum($('#ainit').value) || 0, cur = $('#acur').value, avail = $('#aavail').checked; if (id) Object.assign(a, {name:n, initial:init, cur, avail, icon:A.icon, color:A.color}); else S.accounts.push({id:uid(), name:n, initial:init, cur, avail, icon:A.icon, color:A.color}); if (cur !== 'EUR' && !rate(cur)) fetchRates().then(ok => { render(); if (!ok) toast(T('Pense à saisir le taux {c} dans Réglages', {c:cur})); }); save(); closeSheet(); render(); };
+  $('#asave').onclick = () => { const n = $('#aname').value.trim(); if (!n) { toast(T('Donne un nom')); return; } const init = parseNum($('#ainit').value) || 0, cur = $('#acur').value, avail = $('#aavail').checked, card = $('#acard') && $('#acard').checked ? 1 : undefined; if (id) Object.assign(a, {name:n, initial:init, cur, avail, card, icon:A.icon, color:A.color}); else S.accounts.push({id:uid(), name:n, initial:init, cur, avail, card, icon:A.icon, color:A.color}); if (cur !== 'EUR' && !rate(cur)) fetchRates().then(ok => { render(); if (!ok) toast(T('Pense à saisir le taux {c} dans Réglages', {c:cur})); }); save(); closeSheet(); render(); };
   wireIcons('aicon', v => { A.icon = v || '🏦'; $('#aprev').innerHTML = accBadge(A); });
   if (id) wireAcc(a);
   sheet.querySelectorAll('[data-acol]').forEach(b => b.onclick = () => { A.color = b.dataset.acol; sheet.querySelectorAll('[data-acol]').forEach(x => x.classList.toggle('on', x === b)); $('#aprev').innerHTML = accBadge(A); });
-  if (id) $('#adel').onclick = () => { const go = () => { S.txs = S.txs.filter(t => t.acc !== id && t.acc2 !== id); S.recs = S.recs.filter(r => r.acc !== id && r.acc2 !== id); S.accounts = S.accounts.filter(x => x.id !== id); if (!actAccs().length) S.accounts.push(defd({id:uid(), initial:0, cur:'EUR'}, N('Compte courant'))); if (S.lastAcc === id) S.lastAcc = null; save(); closeSheet(); render(); toast(T('Compte supprimé')); };
+  if (id) $('#adel').onclick = () => { const go = () => { S.txs = S.txs.filter(t => t.acc !== id && t.acc2 !== id); S.recs = S.recs.filter(r => r.acc !== id && r.acc2 !== id); S.accounts = S.accounts.filter(x => x.id !== id); relink(id); if (!actAccs().length) S.accounts.push(defd({id:uid(), initial:0, cur:'EUR'}, N('Compte courant'))); if (S.lastAcc === id) S.lastAcc = null; save(); closeSheet(); render(); toast(T('Compte supprimé')); };
     if (used) ask(T('Supprimer « {x} » et toutes ses opérations ? Les virements avec d\'autres comptes seront aussi supprimés. Pour garder les opérations, utilise plutôt « Fusionner ».', {x:a.name}), T('Supprimer'), go); else go(); };
   const mg = $('#amergego'); if (mg) mg.onclick = () => { const to = $('#amerge').value; if (!to) { toast(T('Choisis le compte qui reste')); return; } const b = S.accounts.find(x => x.id === to);
     ask(T('Fusionner « {a} » dans « {b} » ? Toutes les opérations passent dans « {b} » et « {a} » est supprimé.', {a:a.name, b:b.name}), T('Fusionner'), () => {
       for (const t of S.txs) { if (t.acc === id) t.acc = to; if (t.acc2 === id) t.acc2 = to; }
       S.txs = S.txs.filter(t => !(t.kind === 'transfer' && t.acc === t.acc2));
       for (const r of S.recs) { if (r.acc === id) r.acc = to; if (r.acc2 === id) r.acc2 = to; }
-      b.initial = r2((+b.initial || 0) + (+a.initial || 0)); S.accounts = S.accounts.filter(x => x.id !== id); if (S.lastAcc === id) S.lastAcc = to; save(); render(); toast(T('Comptes fusionnés')); }); };
+      b.initial = r2((+b.initial || 0) + (+a.initial || 0)); if (a.card) b.card = 1; S.accounts = S.accounts.filter(x => x.id !== id); relink(id, to); if (S.lastAcc === id) S.lastAcc = to; save(); render(); toast(T('Comptes fusionnés')); }); };
 }
 
 /* Catégories */
@@ -1339,6 +1517,402 @@ function drawItems() {
 }
 async function readFileText(f) { const buf = await f.arrayBuffer(); let t = new TextDecoder('utf-8').decode(buf); if (t.includes(String.fromCharCode(0xfffd))) t = new TextDecoder('windows-1252').decode(buf); return t; }
 
+/* ---------- Contrôle du mois avec les relevés PDF (1.9.0) ---------- */
+/* <rapprocher> */
+// Compare les lignes des relevés et les opérations de l'app, dans les deux sens. Fonction pure, testée à part (outils-verification/tests/rapprochement.test.mjs).
+// ctl : {stms:[{id, k:'compte'|'carte', acc, num, du, au, L:[{d, b, n, nom, t?, com?, cb?, dev?}]}], oui:[[opération, ligne]], non:[…]} : oui et non sont les liens faits ou défaits à la main.
+// D : {txs, accs, bk (noms de banque appris), old (relevés déjà contrôlés), recs, nomCat(id)}.
+// Cas rendus : ok retrouvée · moit la moitié est notée · mont autre montant · acc notée sur un autre compte · meme même montant à confirmer · carte prélèvement de la carte ·
+// remb remboursement reçu · plus oubliée dans l'app · trop sur aucun relevé · avance notée d'avance ou en attente, pas prélevée · apres sur le prochain relevé · sans relevé manquant
+function rapprocher(ctl, D) {
+  const J = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)) / 864e5, c2 = v => Math.round(v * 100), accs = new Map(D.accs.map(a => [a.id, a]));
+  const mots = s => norm(s).split(' ').filter(w => w.length > 2 && !STOP.has(w)), pareil = (a, b) => a === b || (a.length > 4 && b.startsWith(a)) || (b.length > 4 && a.startsWith(b));
+  const ici = new Set(ctl.stms.map(s => s.id)), old = D.old.filter(s => !ici.has(s.id)), non = new Set(ctl.non.map(x => x.join('|'))), cas = [];
+  const per = s => ({s, de:J(s.du || (s.L && s.L[0] || {}).d || s.au), a:J(s.au)}), st = ctl.stms.map(per), avant = old.map(per);
+  const L = st.flatMap(p => p.s.L.map((l, i) => ({...l, s:p.s, p, i, id:p.s.id + '.' + i, j:J(l.d), c:c2(l.n), acc:p.s.acc, cle:ruleKey(l.nom), w:mots(l.nom + ' ' + (l.com || '') + (l.t === 'dab' ? ' retrait especes cash' : ''))})));
+  // Opérations qui peuvent être sur ces relevés : un virement compte des deux côtés ; déjà vérifiées par un autre relevé : non
+  // tous : opérations de la période (et des 45 jours d'avant) ; le reste de l'historique n'est jamais parcouru
+  const debut = Math.min(...st.map(p => p.de)), fin = Math.max(...st.map(p => p.a)), jour = j => new Date(j * 864e5).toISOString().slice(0, 10), d0 = jour(debut - 45), d1 = jour(fin + 8), O = [], tous = [];
+  for (const t of D.txs) {
+    if (t.date > d1 || (t.date < d0 && !t.wait) || t.hidden || t.adj) continue;
+    const j = J(t.date); tous.push({t, j, cle:opKey(t), c:c2(t.amount)});
+    const T2 = t.kind === 'transfer', ajout = (acc, n, cote) => { const v = cote === 2 ? t.chk2 : t.chk, autre = T2 && accs.get(cote === 2 ? t.acc : t.acc2); if (v && !ici.has(v)) return;
+      O.push({t, j, acc, cote, c:c2(n), cle:opKey(t), av:!!(+t.date.slice(8) <= 5 || t.rec || t.wait), w:mots((t.note || '') + ' ' + (autre ? autre.name : '')), cash:!!autre && isCash(autre)}); };
+    if (T2) { ajout(t.acc, -t.amount, 1); ajout(t.acc2, t.amount2 ?? t.amount, 2); } else ajout(t.acc, t.kind === 'income' ? t.amount : -t.amount, 1);
+  }
+  const compter = (A, f) => { const m = new Map(); for (const x of A) { const k = f(x); m.set(k, (m.get(k) || 0) + 1); } return k => m.get(k) || 0; };
+  const nCle = compter(O.filter(o => o.j >= debut - 3 && o.j <= fin), o => o.acc + o.cle), nLigne = compter(L, l => l.acc + l.cle), nO = compter(O, o => o.acc + o.c), nL = compter(L, l => l.acc + l.c);
+  // Prélèvement mensuel de la carte : 2 = sûr (numéro d'une carte connue, ou total de son relevé), 1 = d'après le libellé
+  const cartes = [...ctl.stms, ...old].filter(s => s.k === 'carte');
+  for (const l of L) l.carte = l.s.k !== 'compte' || l.c >= 0 ? 0 : (l.cb && cartes.some(s => s.num === l.cb)) || cartes.some(s => s.acc === l.acc && s.deb && c2(s.deb.n) === -l.c && Math.abs(J(s.deb.d) - l.j) <= 6) ? 2 : /^(visa|mastercard|american express|amex)\b.*(decompte|mensuel)|decompte|carte de credit|credit card|cartao de credito/.test(norm(l.nom)) || (l.cb && /^(visa|mastercard|amex)/.test(norm(l.nom))) ? 1 : 0;
+  // Même nom ? 2 = oui (ou nom de banque appris), 1 = un mot en commun, 0 = non
+  const vus = new Map(), force = (o, l) => { const k = o.t.id + o.cote + l.id; let v = vus.get(k); if (v === undefined) { const b = D.bk[l.cle];
+    v = b && b.n && b.n === o.cle ? 2 : !o.w.length || !l.w.length ? 0 : pareil(o.w[0], l.w[0]) || o.w.every(a => l.w.some(b => pareil(a, b))) ? 2 : o.w.some(a => l.w.some(b => pareil(a, b))) ? 1 : 0; vus.set(k, v); } return v; };
+  const dj = (o, l) => l.j - o.j, pres = (o, l) => dj(o, l) >= -3 && dj(o, l) <= 5, egal = (o, l) => o.c === l.c, ecart = (o, l) => Math.abs(o.c - l.c) / Math.abs(l.c), libre = l => !l.carte && l.t !== 'dab' && l.t !== 'frais';
+  const dans = (o, l) => !!o.t.wait || (o.j >= l.p.de - 3 && o.j <= l.p.a), tout = (o, l) => o.av && dj(o, l) >= -3 && dans(o, l); // tout : notée d'avance, cherchée dans tout le relevé
+  const tard = (o, l) => o.av && !o.t.wait && o.j > l.p.a, seuls = (o, l) => nCle(o.acc + o.cle) < 2 && nLigne(l.acc + l.cle) < 2; // tard : opération du mois suivant
+  const cout = (o, l) => Math.abs(dj(o, l)) + (force(o, l) ? 0 : 40) + (!!o.t.card === (l.s.k === 'carte') ? 0 : 8);
+  const possible = (o, l) => !o.x && !l.x && o.acc === l.acc && o.c < 0 === l.c < 0 && !non.has(o.t.id + '|' + l.id);
+  const lier = (os, ls, k) => { const o = os[0], l = ls[0], ids = os.map(o => o.t.id).sort().join('+'), lg = ls.map(l => l.id).join('+'), g = dj(o, l); for (const x of [...os, ...ls]) x.x = 1;
+    cas.push(k === 'ok' ? {k, key:`ok:${ids}:${lg}`, s:l.s, ts:os.map(o => o.t), ls, cote:o.cote, av:o.av, loin:o.av && (g > 5 || g < -3), sur:!!force(o, l) || (nO(o.acc + o.c) === 1 && nL(l.acc + l.c) === 1)} : {k, key:`${k}:${ids}:${lg}`, s:l.s, t:o.t, l, av:o.av, dev:!!(o.t.fx || l.dev) && ecart(o, l) <= .06}); };
+  const moitie = (o, l) => o.t.kind === 'expense' && o.t.part == null && o.c <= -50 && Math.abs(2 * o.c - l.c) <= 1;
+  const classer = (o, l) => o.acc !== l.acc ? 'acc' : egal(o, l) ? 'ok' : moitie(o, l) ? 'moit' : 'mont';
+  // Un passage : les paires les plus proches d'abord, puis on redistribue si ça permet de relier une ligne de plus (petits montants identiques)
+  const passe = (test, k) => {
+    const P = [], choix = new Map(), m = new Map(), r = new Map();
+    for (const l of L) if (!l.x) for (const o of O) if (possible(o, l) && !tard(o, l) && test(o, l)) P.push([cout(o, l), o, l]);
+    for (const [, o, l] of P.sort((a, b) => a[0] - b[0])) { if (!choix.has(l)) choix.set(l, []); choix.get(l).push(o); if (!m.has(l) && !r.has(o)) { m.set(l, o); r.set(o, l); } }
+    const essai = (l, vu) => { for (const o of choix.get(l)) { if (vu.has(o)) continue; vu.add(o); if (!r.has(o) || essai(r.get(o), vu)) { m.set(l, o); r.set(o, l); return true; } } return false; };
+    for (const l of choix.keys()) if (!m.has(l)) essai(l, new Set());
+    for (const [l, o] of m) lier([o], [l], k || classer(o, l));
+  };
+  // De 2 à max éléments dont la somme tombe juste
+  const somme = (A, cible, max) => { let r = null; const va = (i, reste, pris) => { if (!reste && pris.length > 1) { r = pris; return; } if (pris.length === max) return; for (let k = i; k < A.length && !r; k++) if (Math.abs(A[k].c) <= Math.abs(reste)) va(k + 1, reste - A[k].c, [...pris, A[k]]); }; A = A.slice(0, 12); va(0, cible, []); return r; };
+
+  for (const [id, lid] of ctl.oui) { const l = L.find(l => l.id === lid && !l.x), A = O.filter(o => o.t.id === id && !o.x), o = l && (A.find(o => o.acc === l.acc && o.c < 0 === l.c < 0) || A[0]); if (o) lier([o], [l], classer(o, l)); }
+  passe((o, l) => egal(o, l) && force(o, l) && (pres(o, l) || (tout(o, l) && l.carte < 2)));
+  passe((o, l) => egal(o, l) && pres(o, l));
+  passe((o, l) => egal(o, l) && tout(o, l) && (libre(l) || (l.t === 'dab' && o.cash)));
+  passe((o, l) => egal(o, l) && force(o, l) && libre(l) && dans(o, l) && dj(o, l) >= -10);
+  for (const l of L) if (!l.x && libre(l)) { const A = O.filter(o => possible(o, l) && !tard(o, l) && pres(o, l)).sort((a, b) => cout(a, l) - cout(b, l)), r = somme(A.filter(o => force(o, l)), l.c, 4) || somme(A.filter(o => Math.abs(dj(o, l)) <= 1), l.c, 2); if (r) lier(r, [l], 'ok'); }
+  for (const o of O) if (!o.x && o.t.kind !== 'transfer') { const r = somme(L.filter(l => possible(o, l) && libre(l) && !tard(o, l) && force(o, l) && dj(o, l) >= -3 && dj(o, l) <= 15), o.c, 3); if (r) lier([o], r, 'ok'); }
+  passe((o, l) => l.dev && o.t.fx && l.dev.cur === o.t.fx.cur && c2(l.dev.amt) === c2(o.t.fx.amt) && dj(o, l) >= -5 && dj(o, l) <= 10);
+  passe((o, l) => libre(l) && moitie(o, l) && pres(o, l) && dans(o, l));
+  passe((o, l) => libre(l) && force(o, l) && ecart(o, l) < .25 && pres(o, l) && dans(o, l));
+  passe((o, l) => libre(l) && (o.t.fx || (l.dev && force(o, l))) && ecart(o, l) <= .06 && pres(o, l) && dans(o, l));
+  passe((o, l) => libre(l) && force(o, l) && ecart(o, l) < .25 && tout(o, l) && seuls(o, l));
+  passe((o, l) => libre(l) && l.c > 0 && l.s.k === 'compte' && ecart(o, l) < .25 && tout(o, l) && o.t.kind === 'income');
+  passe((o, l) => libre(l) && force(o, l) === 2 && Math.abs(dj(o, l)) <= 2 && dans(o, l));
+  passe((o, l) => libre(l) && moitie(o, l) && tout(o, l) && seuls(o, l) && (force(o, l) || L.filter(x => !x.x && x.c === l.c).length === 1));
+  // Notée sur un autre compte
+  for (const l of L) if (!l.x && libre(l)) { const a = accs.get(l.acc) || {}, o = O.filter(o => !o.x && o.acc !== l.acc && o.t.kind !== 'transfer' && !(accs.get(o.acc) || {}).arch && ((accs.get(o.acc) || {}).cur || 'EUR') === (a.cur || 'EUR') && egal(o, l) && !non.has(o.t.id + '|' + l.id) && Math.abs(dj(o, l)) <= 3 && (force(o, l) || !dj(o, l))).sort((a, b) => cout(a, l) - cout(b, l))[0]; if (o) lier([o], [l], 'acc'); }
+  // Achat de fin de mois noté au début du mois suivant ; puis même montant à une autre date : l'app demande
+  for (const l of L) if (!l.x && libre(l)) { const o = O.filter(o => possible(o, l) && tard(o, l) && egal(o, l) && force(o, l) && dj(o, l) >= -5).sort((a, b) => cout(a, l) - cout(b, l))[0]; if (o) lier([o], [l], 'ok'); }
+  for (const l of L) if (!l.x && libre(l)) { const A = O.filter(o => possible(o, l) && egal(o, l) && (tard(o, l) || dans(o, l)) && dj(o, l) >= -10); if (A.length === 1 && L.filter(x => !x.x && x.acc === l.acc && x.c === l.c).length === 1) lier(A, [l], 'meme'); }
+
+  // Remboursement de dépenses à deux : virement reçu, sauf si on a déjà dit que c'est un vrai revenu
+  const rembourse = t => t.kind === 'income' && !t.rb && /rembours|refund|reembols/.test(norm((t.note || '') + ' ' + D.nomCat(t.cat))), recu = l => l.s.k === 'compte' && l.c > 0 && l.t === 'vir' && (D.bk[l.cle] || {}).rb !== 0, enRemb = (l, t) => ({k:'remb', key:`remb:${t ? t.id : ''}:${l.id}`, s:l.s, l, t});
+  cas.forEach((c, i) => { const t = c.t || c.ts[0], l = c.l || c.ls[0]; if (c.k !== 'acc' && (c.ts || [1]).length === 1 && recu(l) && rembourse(t)) cas[i] = enRemb(l, t); });
+  const deux = cas.some(c => c.k === 'moit') || D.txs.some(t => t.part != null && !t.reg && !t.hidden && J(t.date) >= debut - 45), reste = O.filter(o => !o.x && rembourse(o.t) && o.j >= debut - 3 && o.j <= fin + 5);
+  for (const l of L) if (!l.x) { l.x = 1;
+    if (l.carte) { cas.push({k:'carte', key:'carte::' + l.id, s:l.s, l, sur:l.carte === 2}); continue; }
+    const o = recu(l) && reste.filter(o => !o.x && o.acc === l.acc && !non.has(o.t.id + '|' + l.id)).sort((a, b) => Math.abs(a.c - l.c) - Math.abs(b.c - l.c))[0]; if (o) o.x = 1;
+    const paie = /salaire|traitement|pension|remuneration|salary|wage|vencimento|ordenado/.test(norm(l.nom + ' ' + (l.com || '')));
+    cas.push(o ? enRemb(l, o.t) : recu(l) && !paie && ((D.bk[l.cle] || {}).rb || deux) ? enRemb(l) : {k:'plus', key:'plus::' + l.id, s:l.s, l}); }
+
+  // Opérations restantes : quels relevés devraient les contenir ? (sans marque 💳, une dépense d'un compte à carte peut être sur les deux)
+  const trouve = new Set(O.filter(o => o.x).map(o => o.t.id)), neuf = ctl.stms.some(s => !D.old.some(o => o.id === s.id));
+  for (const o of O) { if (o.x || !st.some(p => p.s.acc === o.acc) || o.t.gard) continue; const t = o.t; if (t.kind === 'transfer' && (trouve.has(t.id) || t.chk || t.chk2)) continue;
+    const de = k => [...st, ...avant].filter(p => p.s.acc === o.acc && p.s.k === k), K = t.card ? ['carte'] : t.kind === 'expense' && ((accs.get(o.acc) || {}).card || de('carte').length) ? ['compte', 'carte'] : ['compte'];
+    const ici2 = st.filter(p => p.s.acc === o.acc), cours = ici2.some(p => o.j >= p.de && o.j <= p.a), max = Math.max(...ici2.map(p => p.a)), cle = x => `${x}:${t.id}:`;
+    // La même opération est déjà notée ? vu : l'autre a été retrouvée sur un relevé, celle-ci est donc de trop, sans attendre le suivant
+    const moi = tous.findIndex(p => p.t === t), jum = tous.filter((p, i) => i !== moi && p.c === tous[moi].c && Math.abs(p.j - o.j) <= 1 && p.t.kind === t.kind && p.t.acc === t.acc && p.cle === o.cle), vu = jum.some(p => trouve.has(p.t.id) || p.t.chk), double = vu || jum.some(p => tous.indexOf(p) < moi);
+    const mens = !!t.rec || D.recs.some(r => r.kind === t.kind && opKey(r) === o.cle) || tous.some(p => p.cle === o.cle && o.j - p.j >= 25 && o.j - p.j <= 35 && p.t.kind === t.kind);
+    if (!t.wait && o.j > max) continue;
+    if (!vu && ((t.wait && !neuf) || K.some(k => de(k).length && o.j >= Math.max(...de(k).map(p => p.a)) - 4))) cas.push({k:'apres', key:cle('apres'), t});   // !neuf : mêmes relevés contrôlés une deuxième fois
+    else if (!t.wait && K.some(k => !de(k).length)) { if (cours) cas.push({k:'sans', key:cle('sans'), t}); }
+    else if (t.wait || (cours && (vu || K.every(k => de(k).some(p => o.j >= p.de && o.j <= p.a))))) cas.push(o.av && !double ? {k:'avance', key:cle('avance'), t, mens} : {k:'trop', key:cle('trop'), t, why:double ? 'double' : t.imp ? 'imp' : t.rec ? 'rec' : 'main'});
+  }
+  return {cas};
+}
+/* </rapprocher> */
+
+/* L'écran du contrôle. S.ctl = contrôle en cours, gardé même si l'app est fermée :
+   {step:'lus' (relevés choisis) ou 'ctl' (comparaison), stms:[relevé avec ses lignes L], rep:{clé du cas:{r:n° de réponse, cat, two, stop, suite}}, oui, non:[[opération, ligne]], two:[opérations passées « à deux »]}.
+   Une réponse ne change encore rien : « Terminer » les applique toutes d'un coup (ctlApply). La même fonction, lancée sur une copie (ctlSim),
+   montre à l'avance ce qu'on te doit, et si l'app et la banque tombent juste. Le PDF lui-même n'est jamais gardé. */
+const REP = {trop:['suppr', 'garde', 'attend'], avance:['suppr', 'attend', 'garde'], moit:['deux', 'garde', 'mets'], mont:['mets', 'garde', 'deux'], acc:['bouge', 'garde'], meme:['meme'], plus:['ajout', 'ignore'], carte:['oui', 'non'], remb:['relie', 'revenu', 'ignore']};
+const repOf = (c, C = S.ctl) => (REP[c.k] || [])[((C.rep[c.key] || {}).r || 0) - 1], aVoir = c => !!REP[c.k] && !(c.k === 'carte' && c.sur);
+let pdfP = null;
+function loadPdf() { return window.LecteurPDF ? Promise.resolve() : pdfP || (pdfP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'lecteur-pdf.js?v=' + APP_VERSION; s.onload = () => ok(); s.onerror = () => ko(new Error('lecteur-pdf.js')); document.head.appendChild(s); }).catch(e => { pdfP = null; throw e; })); }
+const pdfKo = code => code === 'mdp' ? T('Ce PDF est protégé par un mot de passe. Télécharge-le de nouveau dans S-Net, sans mot de passe.') : code === 'image' ? T('C\'est une image (photo ou scan) : l\'app ne peut pas lire le texte. Prends le PDF téléchargé dans S-Net.')
+  : code === 'inconnu' ? T('Document non reconnu : choisis un relevé de compte ou de carte Spuerkeess.') : code === 'app' ? T('Le lecteur de relevés n\'a pas pu se charger. Vérifie ta connexion, puis réessaie.') : T('Impossible de lire ce fichier : il est abîmé, ou ce n\'est pas un PDF.');
+async function readPdfs(files) {
+  Object.assign(U, {tab:'ctl', ctlVue:false, ctlKo:[], ctlBusy:true}); render(); scTo(0);
+  for (const f of files) {
+    try { await loadPdf(); } catch (e) { U.ctlKo.push([f.name, 'app']); break; }
+    try { addStm(await LecteurPDF.lire(new Uint8Array(await f.arrayBuffer()))); } catch (e) { U.ctlKo.push([f.name, e.code]); }
+  }
+  U.ctlBusy = false; if (S.ctl && U.ctlKo.length) S.ctl.step = 'lus'; save(true); render();
+}
+// Ajoute un relevé lu. Déjà choisi, ou déjà contrôlé un autre jour : il garde son numéro interne, donc rien n'est compté deux fois
+function addStm(r) {
+  const C = S.ctl || (S.ctl = {stms:[], rep:{}, oui:[], non:[], two:[]}), same = s => s.k === r.k && s.num === r.num && s.au === r.au, i = C.stms.findIndex(same), old = S.stms.find(same);
+  const s = {id:i >= 0 ? C.stms[i].id : old ? old.id : uid(), k:r.k, num:r.num, acc:i >= 0 ? C.stms[i].acc : stmAcc(r.k, r.num), du:r.du, au:r.au, anc:r.anc, tot:r.tot, deb:r.deb, ecart:r.ecart, biz:r.bizarres, L:r.L};
+  if (i >= 0) C.stms[i] = s; else C.stms.push(s);
+  C.stms.sort((a, b) => (a.k === 'carte') - (b.k === 'carte') || a.au.localeCompare(b.au)); C.step = 'lus';
+}
+// Compte de l'app qui correspond à un relevé : celui déjà relié à ce numéro ; sinon, la première fois, celui où la carte est prélevée, ou un compte pas encore relié
+const stmAccs = () => { const l = actAccs().filter(a => !isCash(a)); return l.length ? l : actAccs(); };
+function stmAcc(k, num) {
+  const l = stmAccs(), known = l.find(a => a.id === S.links[k + ':' + num]); if (known) return known.id;
+  const used = new Set([...Object.entries(S.links).filter(([x]) => x.startsWith('compte:')).map(x => x[1]), ...S.ctl.stms.filter(s => s.k === 'compte').map(s => s.acc)]), free = a => k === 'carte' || !used.has(a.id);
+  return (l.find(a => a.card && free(a)) || [cardGuess()].filter(a => a && free(a))[0] || l.find(free) || l[0]).id;
+}
+// Relevés du contrôle ; celui de la carte commence le lendemain de la clôture d'avant
+const plusJours = (s, n) => { const d = pdate(s); d.setDate(d.getDate() + n); return iso(d); };
+const ctlStms = (C = S.ctl) => C.stms.map(s => { if (s.du) return s; const m = shiftMonth(s.au.slice(0, 7), -1), p = C.stms.find(x => x.k === 'carte' && x.acc === s.acc && x.au.startsWith(m)); return {...s, du:plusJours(p ? p.au : cardCycle(m, s.acc).close, 1)}; });
+// Comparaison, refaite à chaque affichage : une opération changée entre-temps est donc prise en compte.
+// « Non, ce n'est pas le prélèvement de la carte » ou « C'est un revenu » : la ligne devient une opération à ajouter
+function ctlCas() {
+  const C = S.ctl, cas = rapprocher({stms:ctlStms(), oui:C.oui, non:C.non}, {txs:S.txs, accs:S.accounts, bk:S.bk, old:S.stms, recs:S.recs, nomCat:id => (cat(id) || {}).name || ''}).cas, d = c => c.l ? c.l.d : (c.t || c.ts[0]).date;
+  return cas.map(c => ((c.k === 'carte' && !c.sur) || (c.k === 'remb' && !c.t)) && ['non', 'revenu'].includes(repOf(c)) ? {...c, k:'plus', key:'plus::' + c.l.id, dec:c.key} : c).sort((a, b) => d(a).localeCompare(d(b)));
+}
+function ctlSim(cas, f, C = S.ctl) { const real = S; S = {...S, txs:S.txs.map(t => ({...t})), recs:S.recs.map(r => ({...r})), stms:[...S.stms], cats:[...S.cats]}; try { ctlApply(cas, C); return f(); } finally { S = real; } }
+const recOf = t => S.recs.find(r => r.id === t.rec) || S.recs.find(r => r.kind === t.kind && r.acc === t.acc && opKey(r) === opKey(t));
+// Catégorie proposée pour une ligne oubliée : « acc:… » = virement vers (ou depuis) un autre de mes comptes
+function ctlCat(c) {
+  const l = c.l, w = norm(l.nom + ' ' + (l.com || '')).split(' '), autres = actAccs().filter(a => a.id !== c.s.acc), a = l.t === 'dab' ? autres.find(isCash) : l.t === 'vir' && autres.find(a => { const n = norm(a.name).split(' ').filter(x => x.length > 2 && !['compte', 'courant', 'account', 'conta'].includes(x)); return n.length && n.every(x => w.includes(x)); });
+  return a ? 'acc:' + a.id : guess(l.nom, l.n < 0 ? 'expense' : 'income') || (l.t === 'frais' ? (S.cats.find(x => x.def === 'Frais bancaires') || {}).id : '') || '';
+}
+
+// Écart dû aux moitiés arrondies au centime (n dépenses à deux) ?
+const nDeux = () => owedList().filter(t => t.part != null).length, centimes = (v, n) => Math.abs(v) <= n * .01 + .004;
+
+/* ---------- Appliquer les réponses ---------- */
+function ctlApply(cas, C, real) {
+  const stms = ctlStms(C), ids = new Set(stms.map(s => s.id)), by = new Map(S.txs.map(t => [t.id, t])), del = new Set(), cote2 = (t, s) => t.kind === 'transfer' && t.acc2 === s.acc && t.acc !== s.acc;
+  // Retrouvée sur un relevé : lequel (chk ; chk2 = côté d'arrivée d'un virement), date de la banque (bd, bd2), payée par carte ou par le compte
+  const vu = (t, l, s) => { delete t.wait; delete t.gard; if (cote2(t, s)) { t.chk2 = s.id; t.bd2 = l.b || l.d; return; } t.chk = s.id; t.bd = l.b || l.d; if (s.k === 'carte') t.card = 1; else delete t.card; };
+  // Montant du relevé ; ma part suit (la moitié reste la moitié)
+  const mets = (t, l, s) => { const v = r2(Math.abs(l.n)), c = accCur(t.acc); if (cote2(t, s) && t.amount2 != null) { t.amount2 = v; return; }
+    if (t.part != null) t.part = Math.abs(t.part - half(t.amount, c)) < .005 ? half(v, c) : r2(t.part * v / t.amount); if (t.fx && l.dev && l.dev.cur === t.fx.cur) t.fx = {...l.dev}; t.amount = v; t.eur = toEur(v, c) ?? undefined; };
+  const ajoute = (c, x) => { const l = c.l, v = r2(Math.abs(l.n)), t = {id:uid(), date:l.d, kind:l.n < 0 ? 'expense' : 'income', amount:v, eur:toEur(v, accCur(c.s.acc)) ?? undefined, cat:null, acc:c.s.acc, note:l.nom, rel:1, ...x}; if (l.dev && t.kind !== 'transfer' && CURS.includes(l.dev.cur)) t.fx = {...l.dev}; S.txs.push(t); vu(t, l, c.s); return t; };
+  const virement = (c, autre) => { const v = r2(Math.abs(c.l.n)), out = c.l.n < 0, acc = out ? c.s.acc : autre, acc2 = out ? autre : c.s.acc, c1 = accCur(acc), c2 = accCur(acc2), amount = out ? v : r2(conv(v, c2, c1) ?? v); return {kind:'transfer', acc, acc2, amount, amount2:c1 === c2 ? undefined : out ? r2(conv(v, c1, c2) ?? v) : v, eur:toEur(amount, c1) ?? undefined, note:''}; };
+  for (const t of S.txs) { if (ids.has(t.chk)) { delete t.chk; delete t.bd; } if (ids.has(t.chk2)) { delete t.chk2; delete t.bd2; } }   // relevé contrôlé une deuxième fois : on repart de zéro
+  for (const c of cas) {
+    const t = c.t && by.get(c.t.id), l = c.l, s = c.s, x = C.rep[c.key] || {}, r = repOf(c, C);
+    if (c.k === 'ok') for (const o of c.ts) vu(by.get(o.id), c.ls[0], s);
+    else if (c.k === 'apres') t.wait = 1;
+    else if (r === 'suppr') { del.add(t.id); if (x.stop) { const o = recOf(t); S.recs = S.recs.filter(y => y !== o); } }
+    else if (r === 'attend') { t.wait = 1; delete t.gard; }
+    else if (r === 'garde') { if (c.k === 'moit' || c.k === 'mont') vu(t, l, s); else if (c.k !== 'acc') { t.gard = 1; delete t.wait; } }
+    else if (r === 'mets' || r === 'deux') { const v = t.amount; mets(t, l, s); if (r === 'deux') t.part = v; vu(t, l, s); const o = x.suite !== 0 && recOf(t); if (o && !o.fx) Object.assign(o, {amount:t.amount, eur:t.eur, part:t.part}); }
+    else if (r === 'bouge') { t.acc = s.acc; vu(t, l, s); }
+    else if (r === 'meme') vu(t, l, s);
+    else if (r === 'relie') { if (t) { delete t.part; mets(t, l, s); t.rb = 1; vu(t, l, s); } else ajoute(c, {rb:1}); }
+    else if (r === 'revenu') { mets(t, l, s); vu(t, l, s); }
+    else if (r === 'ajout') {
+      const v = x.cat ?? ctlCat(c), kind = l.n < 0 ? 'expense' : 'income', to = v.startsWith('acc:') && v.slice(4);
+      if (to && S.accounts.some(a => a.id === to)) ajoute(c, virement(c, to)); else if (v === 'rb') ajoute(c, {rb:1});
+      else { const k = cat(v) ? v : fallbackCat(kind), n = ajoute(c, {cat:k}); if (x.two && kind === 'expense') n.part = half(n.amount, accCur(n.acc)); if (real && cat(v) && (x.cat || !guess(l.nom, kind))) learn(l.nom, k); }
+    }
+  }
+  for (const id of C.two) { const t = by.get(id); if (t && t.kind === 'expense' && t.part == null) t.part = half(t.amount, accCur(t.acc)); }
+  S.txs = S.txs.filter(t => !del.has(t.id));
+  // Une moitié arrondie au centime par dépense : le remboursement peut différer de quelques centimes, tout est alors réglé
+  if (cas.some(c => repOf(c, C) === 'relie') && Math.abs(owed()) >= .005 && centimes(owed(), nDeux())) for (const t of S.txs) if (dueOf(t)) t.reg = 1;
+  for (const {L, ecart, biz, ...s} of stms) { const o = {...s, n:L.length, fin:Date.now()}, i = S.stms.findIndex(y => y.id === s.id); if (i < 0) S.stms.push(o); else S.stms[i] = o; if (real) { S.links[s.k + ':' + s.num] = s.acc; const a = S.accounts.find(a => a.id === s.acc); if (a && s.k === 'carte') a.card = 1; } }
+  if (real) ctlLearn(cas, C);
+}
+// Ce que l'app retient pour les mois suivants : nom à la banque ↔ nom dans l'app, jour habituel du prélèvement, vrai revenu ou remboursement, catégorie
+function ctlLearn(cas, C) {
+  for (const c of cas) {
+    const l = c.l || (c.ls || [])[0], r = repOf(c, C), k = l && ruleKey(l.nom); if (!k) continue; const put = o => { S.bk[k] = {...S.bk[k], ...o}; };
+    if (r === 'relie') put({rb:1}); else if (r === 'revenu' || (c.dec && c.dec.startsWith('remb') && r === 'ajout')) put({rb:0});
+    const t0 = c.k === 'ok' ? c.ts.length === 1 && c.ls.length === 1 && c.ts[0] : (['mets', 'deux', 'bouge', 'meme'].includes(r) || (r === 'garde' && c.k !== 'acc')) && c.t, t = t0 && S.txs.find(x => x.id === t0.id);
+    if (!t || t.kind === 'transfer' || t.rb || (c.k === 'ok' && !c.sur && !C.oui.some(o => o[0] === t.id && o[1] === l.id))) continue;
+    // Jour habituel : appris quand l'opération, notée d'avance, est passée au moins 3 jours plus tard ; ensuite mis à jour, ou gardé si elle n'est plus notée d'avance
+    const n = opKey(t), o = S.bk[k] || {}, m = t.date.slice(0, 7), b = l.b || l.d, seul = S.txs.filter(x => x.date.startsWith(m) && opKey(x) === n).length === 1, av = c.s.k === 'compte' && c.av && seul && b.startsWith(m);
+    put({n, j:av && (o.j || +b.slice(8) - +t.date.slice(8) >= 3) ? +b.slice(8) : o.n === n ? o.j : undefined});
+    if (t.cat && !guess(l.nom, t.kind)) learn(l.nom, t.cat);
+  }
+}
+/* L'app et la banque, relevé par relevé : app et rel = montants de l'app et du relevé, ec = écart, ma = part de l'écart due aux dépenses dont il manque un relevé.
+   Compte : ce que l'app pense être à la banque à la fin du relevé. Carte : achats retrouvés dessus, plus ceux marqués 💳 de la même période que tu as gardés. */
+function ctlEcarts(cas, C) {
+  const plus = (acc, t) => t.kind === 'income' ? t.amount : t.kind === 'transfer' && t.acc !== acc ? t.amount2 ?? t.amount : -t.amount;
+  return ctlStms(C).map(s => {
+    const a = S.accounts.find(x => x.id === s.acc), v = app => ({s, app, rel:s.k === 'carte' ? -s.tot : s.tot, ec:r2(app - (s.k === 'carte' ? -s.tot : s.tot)), ma:0}); if (!a || s.tot == null) return {s};
+    if (s.k === 'carte') return v(r2(S.txs.reduce((n, t) => n - (t.chk === s.id || (t.card && !t.chk && !t.wait && !t.hidden && t.acc === s.acc && t.date >= s.du && t.date <= s.au) ? plus(s.acc, t) : 0), 0)));
+    const w = whereIs(s.au, [a]).accs[0]; return {...v(r2(w.bal + w.card + w.note - w.recv)), ma:r2(cas.reduce((n, c) => n + (c.k === 'sans' && !c.t.card && c.t.date <= s.au && (c.t.acc === s.acc || c.t.acc2 === s.acc) ? plus(s.acc, c.t) : 0), 0))};
+  });
+}
+// Part de chaque écart due aux lignes gardées, ignorées ou sans réponse : l'écart avec tes réponses, moins celui qu'il y aurait avec la réponse proposée partout
+function ctlGardes(cas, C) {
+  const rep = {...C.rep}; for (const c of cas) if (aVoir(c) && [undefined, 'garde', 'ignore'].includes(repOf(c, C))) rep[c.key] = {...rep[c.key], r:1};
+  const ec = C => ctlSim(cas, () => ctlEcarts(cas, C).map(v => v.ec), C), a = ec(C), b = ec({...C, rep}); return a.map((x, i) => r2(x - b[i]));
+}
+function ctlFinish() {
+  const cas = ctlCas(), C = S.ctl, snap = JSON.stringify(S), gi = ctlGardes(cas, C); ctlApply(cas, C, true); delete S.ctl; ctlEc(cas, C); save();
+  Object.assign(U, {ctlRes:{cas, C, snap, gi, ref:S, chg:S.chg}, ctlVue:true}); render(); scTo(0);
+}
+// Écart final de chaque relevé, gardé pour la liste des mois vérifiés
+function ctlEc(cas, C) { for (const v of ctlEcarts(cas, C)) { const s = S.stms.find(x => x.id === v.s.id); if (s) s.ec = v.ec; } }
+
+/* ---------- Affichage du contrôle ---------- */
+// « de avril » → « d'avril » (français seulement)
+const elide = s => LANG === 'fr' ? s.replace(/\bde (?=[aeéiou])/g, 'd\'') : s;
+const dayNum = s => LANG === 'fr' && +s.slice(8) === 1 ? '1er' : String(+s.slice(8));
+// Deux dates : juste les jours si elles sont du même mois (« le 1er », « le 21 ») ; en anglais, toujours le mois aussi
+const deuxDates = (a, b) => LANG !== 'en' && a.slice(0, 7) === b.slice(0, 7) ? {a:dayNum(a), b:dayNum(b)} : {a:dayMonth(a), b:dayMonth(b)};
+function ctlMois(C) { const l = C.stms.some(s => s.k === 'compte') ? C.stms.filter(s => s.k === 'compte') : C.stms, m = l.map(s => s.au.slice(0, 7)).sort(), n = x => MOIS[+x.slice(5) - 1]; return m[0] === m[m.length - 1] ? n(m[0]) : T('{a} à {b}', {a:n(m[0]), b:n(m[m.length - 1])}); }
+const opName = t => t.note || (t.kind === 'transfer' ? T('Virement') : t.rb ? T('Remboursement') : (cat(t.cat) || {name:T('Non classé')}).name);
+const opSign = (t, acc) => t.kind === 'income' || (t.kind === 'transfer' && t.acc !== acc) ? 1 : -1;
+const stmKind = s => s.k === 'carte' ? '💳 ' + T('relevé de la carte') : '🏦 ' + T('relevé du compte');
+// Lignes des relevés qui n'ont pas trouvé d'opération, de la plus ressemblante à la moins ressemblante
+function lignesLibres(cas, t) {
+  const v = t.amount || 1, d = s => pdate(s) / 864e5;
+  return cas.filter(c => c.l && ['plus', 'carte', 'remb'].includes(c.k) && !c.sur && !(c.k === 'remb' && c.t) && (c.s.acc === t.acc || c.s.acc === t.acc2) && c.l.n > 0 === opSign(t, c.s.acc) > 0).sort((a, b) => { const p = c => Math.abs(Math.abs(c.l.n) - v) / v * 60 + Math.abs(d(c.l.d) - d(t.date)); return p(a) - p(b); });
+}
+function ctlSel(c, v) {
+  const inc = c.l.n > 0, autres = actAccs().filter(a => a.id !== c.s.acc), o = (val, lab) => `<option value="${esc(val)}" ${v === val ? 'selected' : ''}>${esc(lab)}</option>`;
+  return catSelect(inc ? 'income' : 'expense', v, esc(c.key)).replace('</select>', () => (autres.length ? `<optgroup label="${esc(inc ? T('Virement depuis un de mes comptes') : T('Virement vers un de mes comptes'))}">${autres.map(a => o('acc:' + a.id, accIcon(a) + ' ' + a.name)).join('')}</optgroup>` : '') + (inc ? o('rb', '👥 ' + T('Remboursement de dépenses à deux')) : '') + '</select>');
+}
+function casHtml(c, cas, mois) {
+  const x = S.ctl.rep[c.key] || {}, r = repOf(c), t = c.t, l = c.l, s = c.s, K = esc(c.key), cur = accCur(s ? s.acc : t.acc), m = v => esc(money(Math.abs(v), cur));
+  const b = (n, label, main) => `<button type="button" data-act="rep" data-id="${K}" data-r="${n}"${main ? ' class="oui"' : ''}>${label}</button>`, lien = (act, label) => `<button type="button" class="link" data-act="${act}" data-id="${K}">${label}</button>`, sw = (k, on, label) => swBtn('repsw', on, label, ` data-id="${K}" data-k="${k}"`);
+  const rel = l && `${esc(shortDate(l.d))} · ${stmKind(s)}`, com = l && l.com ? `<div class="t2 wrap">${T('« {x} »', {x:esc(l.com)})}</div>` : '', pas = lien('pasmeme', T('Pas la même opération'));
+  let nom = t ? esc(opName(t)) : '📄 ' + esc(l.nom), amt = t ? opSign(t, s ? s.acc : t.acc) * t.amount : l.n, sous = t ? `${esc(shortDate(t.date))} · ${accMini(t.acc)}${t.card ? ' ' + cardMini() : ''}` : rel, txt = '', btn = '', fait = '', bas = '';
+  if (t && l) sous += `<br>📄 ${esc(l.nom)} · ${rel}`;
+  const garde = T('Gardée comme avant'), attend = '⏳ ' + T('Cherchée sur le prochain relevé');
+  if (c.k === 'trop' || c.k === 'avance') {
+    const inc = t.kind === 'income', rec = recOf(t), av = c.k === 'avance';
+    sous += ' · ' + (t.rec ? T('récurrente') : t.imp ? T('importée') : t.rel ? T('ajoutée depuis un relevé') : T('notée à la main'));
+    txt = av ? (inc ? T('Pas encore reçu en {m}.', {m:mois}) : t.wait ? T('Toujours pas prélevée. Achat annulé, ou abonnement arrêté ?') : c.mens ? T('Pas prélevée en {m}. Retard, ou abonnement arrêté ?', {m:mois}) : T('Pas prélevée en {m}.', {m:mois}))
+      : c.why === 'double' ? T('Peut-être en double : la même opération est déjà notée.') : c.why === 'imp' ? T('Importée, mais sur aucun relevé. Déjà notée sous un autre nom ?') : c.why === 'rec' ? T('Pas prélevée en {m}. Retard, ou abonnement arrêté ?', {m:mois}) : inc ? T('Erreur de saisie, ou pas encore reçu ?') : T('Erreur de saisie, ou achat jamais prélevé ?');
+    btn = b(1, T('Supprimer'), !av) + (av ? b(2, T('Attendre')) + b(3, T('Garder')) : b(2, T('Garder')) + (c.why === 'double' ? '' : b(3, T('Attendre')))) + (lignesLibres(cas, t).length ? lien('lier', T('Relier à une ligne du relevé')) : '');
+    fait = r === 'suppr' ? '✅ ' + T('Supprimée') : r === 'attend' ? attend : garde; if (r === 'suppr' && rec) bas = sw('stop', x.stop, T('Arrêter aussi sa répétition automatique'));
+  } else if (c.k === 'moit' || c.k === 'mont') {
+    const v = {a:m(t.amount), b:m(l.n)}, o = l.dev || t.fx;
+    txt = c.k === 'moit' ? T('Tu as noté {a}, le relevé dit {b}. C\'est la moitié.', v) : c.dev && o ? T('Payée {x} : tu avais noté {a}, ta banque a compté {b}.', {...v, x:esc(money(o.amt, o.cur))}) : T('Tu as noté {a}, le relevé dit {b}.', v);
+    const met = T('Mettre {x}', {x:m(l.n)});
+    btn = c.k === 'moit' ? b(1, T('Passer en « À deux »'), 1) + b(2, T('Garder')) + b(3, met) : b(1, met, 1) + b(2, T('Garder')) + (t.kind === 'expense' && t.part == null && t.amount <= .75 * Math.abs(l.n) ? b(3, T('À deux, ma part {x}', {x:m(t.amount)})) : ''); btn += pas;
+    fait = r === 'deux' ? '✅ ' + T('À deux : payé {b}, ta part {a}', v) : r === 'mets' ? '✅ ' + T('Corrigée : {x}', {x:m(l.n)}) : garde; if (r && r !== 'garde' && recOf(t)) bas = sw('suite', x.suite !== 0, T('Aussi pour les prochains mois'));
+  } else if (c.k === 'acc') {
+    txt = s.k === 'carte' ? T('Notée sur « {a} », mais payée par carte d\'après le relevé.', {a:esc(accName(t.acc))}) : T('Notée sur « {a} », mais payée avec « {b} » d\'après le relevé.', {a:esc(accName(t.acc)), b:esc(accName(s.acc))});
+    btn = b(1, T('Déplacer'), 1) + b(2, T('Garder')) + pas; fait = r === 'bouge' ? '✅ ' + T('Déplacée sur « {x} »', {x:esc(accName(s.acc))}) + (s.k === 'carte' ? ' 💳' : '') : garde;
+  } else if (c.k === 'meme') {
+    txt = T('Même montant, mais notée le {a} et sur le relevé le {b}. C\'est la même opération ?', deuxDates(t.date, l.d)); btn = b(1, T('Oui'), 1) + `<button type="button" data-act="pasmeme" data-id="${K}">${T('Non')}</button>`; fait = '✅ ' + T('Même opération');
+  } else if (c.k === 'plus') {
+    const v = x.cat ?? ctlCat(c), to = v.startsWith('acc:') && v.slice(4), inc = l.n > 0, ct = cat(v);
+    bas = r ? '' : `${com}<label class="mini"><span class="t2">${to ? (inc ? T('Virement depuis') : T('Virement vers')) : T('Catégorie')}</span>${ctlSel(c, v)}</label>${!inc && !to && l.t !== 'frais' ? sw('two', x.two, '👥 ' + T('À deux')) : ''}`;
+    btn = b(1, T('Ajouter'), 1) + b(2, T('Ignorer')) + (c.dec ? `<button type="button" class="link" data-act="rep0" data-id="${esc(c.dec)}">${T('Retour')}</button>` : '');
+    fait = r !== 'ajout' ? T('Ignorée') : '✅ ' + (to ? (inc ? T('Ajoutée : virement depuis {x}', {x:esc(accName(to))}) : T('Ajoutée : virement vers {x}', {x:esc(accName(to))})) : v === 'rb' ? T('Ajoutée : remboursement') : T('Ajoutée : {x}', {x:ct ? esc(ct.name) : T('Divers')})) + (x.two && !inc && !to ? ' · 👥 ' + T('ta part {x}', {x:m(half(Math.abs(l.n), cur))}) : '');
+  } else if (c.k === 'carte') {
+    txt = T('Est-ce le prélèvement mensuel de ta carte ? Il ne s\'ajoute pas : tes achats par carte sont déjà notés un par un.'); btn = b(1, T('Oui'), 1) + b(2, T('Non')); fait = `✅ ${T('Prélèvement de la carte')} · ${carteTxt(l)}`;
+  } else if (c.k === 'remb') {
+    // Ce qu'on te doit, avec les réponses déjà données, sans ce virement
+    const w = ctlSim(cas.filter(o => o !== c), () => ({due:owed(), nb:nDeux(), l:owedList().map(o => ({n:opName(o), d:o.date, p:eurOf(o), due:dueOf(o), rb:o.rb}))})), ec = r2(l.n - w.due), pile = centimes(ec, w.nb), moit = cas.some(o => o.k === 'moit' && !repOf(o));
+    const det = w.l.length ? `<div class="sub" style="margin:10px 0 0">${w.l.map(o => `<div><span>${esc(o.n)}<span class="t2" style="display:block">${esc(shortDate(o.d))} · ${o.rb ? T('reçu') : T('payé {x}', {x:esc(money(o.p))})}</span></span><span class="num">${o.due < 0 ? '−' : ''}${money(Math.abs(o.due))}</span></div>`).join('')}<div><b>👥 ${T('On te doit')}</b><b class="num">${sgnMoney(w.due)}</b></div></div>` : '';
+    nom = '📄 ' + esc(l.nom); amt = l.n; sous = `${rel} · ${T('virement reçu')}`; if (!r) bas = com + det;
+    txt = (t ? T('Tu l\'as noté comme un revenu de {x}.', {x:m(t.amount)}) + ' ' : '') + (pile ? T('Même montant que ce qu\'on te doit.') : moit ? T('Réponds d\'abord aux dépenses notées à moitié, plus haut.') : w.l.length ? `<span class="alerte">${T('Écart de {x} avec ce qu\'on te doit.', {x:sgnMoney(ec, cur, 1)})}</span> ${T('Une dépense n\'est peut-être pas marquée « À deux ».')}` : T('Aucune dépense à deux n\'est notée pour l\'instant : choisis celles que tu as payées pour deux.'));
+    btn = b(1, T('Relier à mes dépenses à deux'), pile) + `<button type="button" data-act="deuxpick" data-id="${K}"${pile || moit ? '' : ' class="oui"'}>${T('Choisir les dépenses à deux')}</button>` + b(2, T('C\'est un revenu')) + (t ? '' : b(3, T('Ignorer')));
+    fait = r === 'relie' ? '✅ ' + T('Relié à tes dépenses à deux. Il n\'est pas compté comme un revenu.') : r === 'revenu' ? '✅ ' + T('Compté comme un revenu') : T('Ignoré'); if (r === 'relie' && !pile) bas = `<p class="alerte">${T('Il reste un écart de {x}.', {x:sgnMoney(ec, cur, 1)})}</p>`;
+  }
+  return `<div class="cas${r ? ' vue' : ''}" data-k="${c.k}"><div class="h"><span>${nom}</span><span class="num ${amt > 0 ? 'pos' : ''}">${sgnMoney(amt, cur, 1)}</span></div><div class="t2 wrap">${sous}</div>${r ? `<div class="faite"><span class="${fait.startsWith('✅') ? 'fait' : 't2 wrap'}">${fait}</span><button type="button" class="link" data-act="rep" data-id="${K}" data-r="0" aria-label="${T('Changer la réponse')}">${T('Changer')}</button></div>${bas}` : `${c.k === 'remb' ? bas : ''}${txt ? `<p>${txt}</p>` : ''}${c.k === 'remb' ? '' : bas}<div class="rep">${btn}</div>`}</div>`;
+}
+// Le prélèvement de la carte paie les achats du mois d'avant
+const carteTxt = l => elide(T('déjà compté avec tes achats de {m}', {m:MOIS[+shiftMonth(l.d.slice(0, 7), -1).slice(5) - 1]}));
+function verifHtml(v, gis, fin, sans) {
+  return `<div class="card">${v.map(({s, app, rel, ec, ma}, i) => { const gi = gis[i], av = r2(ec - gi - ma), compte = s.k === 'compte', cur = accCur(s.acc), nom = s.k === 'carte' ? `💳 ${T('Carte de crédit')}` : `${esc(accIcon(S.accounts.find(a => a.id === s.acc) || {name:''}))} ${esc(accName(s.acc))}`, big = x => Math.abs(x) >= .005;
+    if (app == null) return `<div class="cas"><div class="h"><span>${nom}</span></div><div class="t2 wrap">${T('Total non trouvé sur ce relevé : comparaison impossible.')}</div></div>`;
+    const why = !big(ec) ? '' : `${big(s.ecart || 0) ? `<p>${T('Une ligne de ce relevé est mal lue ou manque.')}</p>` : ''}${big(gi) ? `<p>${sans ? T('L\'écart vient des lignes sans réponse, gardées ou ignorées.') : T('L\'écart vient des lignes que tu as gardées ou ignorées.')}</p>` : ''}${big(ma) ? `<p>${T('Des achats par carte ne sont pas encore vérifiés : il manque le relevé de la carte.')}</p>` : ''}${compte && big(av) && !big(ma) && !big(s.ecart || 0) ? `<p>${big(gi) ? T('Le reste, {x}, date d\'avant le {d}.', {x:sgnMoney(av, cur, 1), d:dayMonth(s.du)}) : T('Cet écart date d\'avant le {d} : une opération plus ancienne est oubliée, ou en trop.', {d:dayMonth(s.du)})}</p>${fin ? `<div class="rep"><button type="button" data-act="ctlcorr" data-id="${esc(s.id)}">${T('Corriger le solde')}</button></div>` : ''}` : ''}`;
+    return `<div class="cas"><div class="h"><span>${nom}</span></div>${[[T('Dans l\'app'), app], [T('Sur le relevé'), rel]].map(([k, v]) => `<div class="vis"><span>${k}</span><span class="num">${sgnMoney(v, cur)}</span></div>`).join('')}<p class="${big(ec) ? 'alerte' : 'fait'}">${big(ec) ? '⚠️ ' + T('Écart de {x}', {x:money(Math.abs(ec), cur)}) : '✅ ' + T('Identique')}</p>${why}</div>`; }).join('')}</div>`;
+}
+function ctlPage() {
+  const C = S.ctl, R = U.ctlRes && U.ctlRes.ref === S ? U.ctlRes : null, back = `<button class="link backlink" data-act="ctlback">‹ ${U.ctlFrom === 'home' ? T('Accueil') : T('Réglages')}</button>`;
+  if (U.ctlBusy) return `${back}<h1>${T('Tes relevés')}</h1><div class="card ctlbusy" role="status"><p class="empty">${T('Lecture de tes relevés…')}</p></div>`;
+  if (R && U.ctlVue) return back + ctlFin(R);
+  const ko = (U.ctlKo || []).length ? `<div class="card" style="margin:12px 0">${U.ctlKo.map(([n, code]) => `<div class="cas ctlko"><div class="h"><span>📄 ${esc(n)}</span></div><p class="alerte">⚠️ ${pdfKo(code)}</p></div>`).join('')}</div>` : '';
+  if (!C || !C.stms.length) return `${back}<h1>${T('Tes relevés')}</h1>${ko}<div class="card pad"><p style="margin:0 0 14px">${T('Choisis tes PDF, un ou plusieurs à la fois. Ils sont lus sur ton téléphone et ne sont pas gardés.')}</p><button class="btn" data-act="ctlpdf">${T('Choisir mes PDF')}</button></div>
+    <small class="note">${T('Prends le relevé du compte et celui de la carte. Dans S-Net : Mailbox, puis Documents, puis Extraits et relevés. L\'app compare chaque ligne avec tes opérations, dans les deux sens.')}</small>${stmHist()}${R && R.chg === S.chg ? `<div style="margin-top:16px"><button class="btn ghost" data-act="ctlvue">${T('Revoir le dernier résultat')}</button></div>` : ''}`;
+  if (C.step !== 'ctl') return `${back}<h1 class="long">${elide(T('Relevés de {m}', {m:ctlMois(C)}))}</h1>${C.stms.map(stmCard).join('')}${ko}<small class="note" style="margin-bottom:14px">${T('Si une ligne était mal lue, le total ne tomberait pas juste et l\'app te préviendrait.')}</small>
+    <button class="btn" data-act="ctlgo">${T('Comparer avec mes opérations')}</button><div style="margin-top:8px"><button class="btn ghost" data-act="ctlpdf">${T('Ajouter un autre relevé')}</button></div><div style="margin-top:8px"><button class="btn danger" data-act="ctlstop">${T('Abandonner ce contrôle')}</button></div>`;
+  return back + ctlList(C);
+}
+function stmCard(s) {
+  const c = accCur(s.acc), carte = s.k === 'carte', bad = s.ecart == null ? T('Total non trouvé sur ce relevé : vérifie les lignes.') : Math.abs(s.ecart) >= .005 ? T('Écart de {x} avec le total du relevé : une ligne est mal lue ou manque.', {x:money(Math.abs(s.ecart), c)}) : '';
+  return `<div class="card stm"><div class="cas"><div class="h"><span>${carte ? '💳 ' + T('Carte de crédit') : '📄 ' + T('Compte')} <span class="t2">…${esc(s.num)}</span></span><span class="num">${Tn(s.L.length, '{n} ligne', '{n} lignes')}</span></div><div class="t2 wrap">${carte ? T('relevé du {d}', {d:dayMonth(s.au)}) + (s.deb && s.deb.d ? ' · ' + T('prélevé le {d}', {d:dayMonth(s.deb.d)}) : '') : T('du {a} au {b}', {a:s.du.slice(0, 7) === s.au.slice(0, 7) ? dayNum(s.du) : dayMonth(s.du), b:dayMonth(s.au)})}</div>
+   <p class="${bad ? 'alerte' : 'fait'}">${bad ? '⚠️ ' + bad : '✅ ' + T('Total exact : {x}', {x:carte ? money(Math.abs(s.tot), c) : sgnMoney(s.tot, c)})}</p>${S.stms.some(x => x.id === s.id) ? `<p class="t2 wrap">🔁 ${T('Déjà contrôlé : rien ne sera compté deux fois.')}</p>` : ''}</div>
+   <label class="li"><span>${carte ? T('Prélevée sur') : T('Relié à')}</span><select class="inl" data-stm="${esc(s.id)}">${stmAccs().map(a => `<option value="${esc(a.id)}" ${a.id === s.acc ? 'selected' : ''}>${esc(accIcon(a) + ' ' + a.name)}</option>`).join('')}</select></label>
+   <div class="li"><button class="link" data-act="stmlines" data-id="${esc(s.id)}">${T('Voir les lignes')}</button><button class="link" style="color:var(--bad)" data-act="stmdel" data-id="${esc(s.id)}">${T('Retirer')}</button></div></div>`;
+}
+const stmHist = () => S.stms.length ? `<h2>${T('Relevés déjà contrôlés')}</h2><div class="card">${[...S.stms].sort((a, b) => b.au.localeCompare(a.au)).map(s => { const ok = s.ec == null || Math.abs(s.ec) < .005; return `<div class="li"><span class="grow">${esc(cap(monthLabel(s.au.slice(0, 7))))}<span class="t2" style="display:block">${s.k === 'carte' ? '💳 ' + T('Carte de crédit') : esc(accIcon(S.accounts.find(a => a.id === s.acc) || {name:''}) + ' ' + accName(s.acc))} …${esc(s.num)}</span></span><span class="${ok ? 'fait' : 'alerte'}" style="flex:none">${ok ? '✅ ' + T('Identique') : '⚠️ ' + T('Écart de {x}', {x:money(Math.abs(s.ec), accCur(s.acc))})}</span></div>`; }).join('')}</div>` : '';
+function ctlList(C) {
+  const cas = ctlCas(), mois = ctlMois(C), voir = cas.filter(aVoir), reste = voir.filter(c => !repOf(c)).length, n = f => cas.filter(f).length, sans = n(c => c.k === 'sans'), li = (a, b, v) => `<div class="li"><span class="grow">${a}<span class="t2 wrap" style="display:block">${b}</span></span><b class="num">${v}</b></div>`;
+  const gr = (ks, titre, tout, kt = []) => { const l = voir.filter(c => ks.includes((c.dec || '').startsWith('remb') ? 'remb' : c.k)), k = l.filter(c => kt.includes(c.k) && !c.dec && !repOf(c)).length; return l.length ? `<h2 class="gr"><span>${titre}</span>${k > 1 ? `<button class="link" data-act="repall" data-k="${kt.join()}">${tout}</button>` : ''}</h2><div class="card">${l.map(c => casHtml(c, cas, mois)).join('')}</div>` : ''; };
+  const loin = cas.filter(c => c.k === 'ok' && c.loin), carte = cas.filter(c => c.k === 'carte' && c.sur), manque = C.stms.some(s => s.k === 'carte');
+  return `<h1 class="long">${elide(T('Contrôle de {m}', {m:mois}))}</h1><div class="q"><button class="card" data-act="ctllist" data-k="ok"><b>${n(c => c.k === 'ok') + carte.length}<span class="chev" aria-hidden="true">›</span></b><span class="t2 wrap">${T('reconnues, rien à faire')}</span></button><button class="card" data-act="ctlnext"><b>${reste}<span class="chev" aria-hidden="true">›</span></b><span class="t2 wrap">${T('à regarder')}</span></button><button class="card" data-act="ctllist" data-k="apres"><b>${n(c => c.k === 'apres')}<span class="chev" aria-hidden="true">›</span></b><span class="t2 wrap">${T('sur le prochain relevé')}</span></button></div>
+  ${gr(['trop', 'avance'], '🔎 ' + T('Dans l\'app, mais sur aucun relevé'))}${gr(['moit', 'mont', 'acc', 'meme'], '✏️ ' + T('Trouvées, mais à corriger'), T('Tout corriger'), ['moit', 'mont', 'acc'])}${gr(['plus', 'carte'], '➕ ' + T('Sur un relevé, mais oubliées'), T('Tout ajouter'), ['plus'])}${gr(['remb'], '👥 ' + T('Remboursement'))}
+  ${loin.length ? `<h2>📅 ${T('Notées dès le 1er, retrouvées plus loin')}</h2><div class="card">${loin.map(c => { const t = c.ts[0], l = c.ls[0], v = deuxDates(t.date, l.b || l.d); return li(esc(opName(t)), t.kind === 'income' ? T('notée le {a}, reçue le {b}', v) : T('notée le {a}, prélevée le {b}', v), '✅ ' + sgnMoney(l.n, accCur(c.s.acc))); }).join('')}</div>` : ''}
+  ${carte.length ? `<h2>${T('Reconnu tout seul')}</h2><div class="card">${carte.map(c => li('💳 ' + T('Prélèvement de la carte'), `${esc(shortDate(c.l.d))} · ${carteTxt(c.l)}`, sgnMoney(c.l.n, accCur(c.s.acc)))).join('')}</div>` : ''}
+  ${sans ? `<div class="card pad" style="margin-top:22px"><p style="margin:0 0 10px">${manque ? Tn(sans, '{n} opération n\'est pas vérifiée : il manque le relevé du compte.', '{n} opérations ne sont pas vérifiées : il manque le relevé du compte.') : Tn(sans, '{n} dépense n\'est pas vérifiée : il manque le relevé de la carte.', '{n} dépenses ne sont pas vérifiées : il manque le relevé de la carte.')}</p><div class="rep"><button data-act="ctlpdf">${T('Ajouter ce relevé')}</button><button class="link" data-act="ctllist" data-k="sans">${T('Voir la liste')}</button></div></div>` : ''}
+  <h2>${reste ? T('L\'app et la banque, pour l\'instant') : T('L\'app et la banque, avec tes réponses')}</h2>${verifHtml(ctlSim(cas, () => ctlEcarts(cas, C)), ctlGardes(cas, C), false, reste)}
+  <div style="margin-top:16px"><button class="btn" data-act="ctlend">${T('Terminer')}</button></div><div style="margin-top:8px"><button class="btn ghost" data-act="ctlrel">${T('Voir mes relevés')}</button></div><div style="margin-top:8px"><button class="btn danger" data-act="ctlstop">${T('Abandonner ce contrôle')}</button></div>
+  <small class="note">${T('Rien n\'est changé dans tes opérations avant « Terminer ». Tu peux fermer l\'app et reprendre plus tard.')}</small>`;
+}
+function ctlFin(R) {
+  const {cas, C} = R, mois = ctlMois(C), n = (...k) => cas.filter(c => k.includes(repOf(c, C)) || k.includes(c.k)).length, ms = new Set(C.stms.filter(s => s.k === 'compte' || !C.stms.some(x => x.k === 'compte')).map(s => s.au.slice(0, 7)));
+  const tx = S.txs.filter(t => !t.hidden && !t.adj && t.kind === 'expense' && ms.has(t.date.slice(0, 7))), paye = r2(tx.reduce((v, t) => v + eurOf(t), 0)), part = sum(tx, 'expense'), due = owed();
+  const l = [['✅ ' + T('Reconnues'), cas.filter(c => c.k === 'ok' || (c.k === 'carte' && c.sur)).length], ['➕ ' + T('Ajoutées'), n('ajout')], ['✏️ ' + T('Corrigées'), n('mets', 'deux', 'bouge')], ['🗑️ ' + T('Supprimées'), n('suppr')], ['👥 ' + T('Remboursements reliés'), n('relie')], ['⏳ ' + T('Cherchées sur le prochain relevé'), n('attend', 'apres')], ['✋ ' + T('Gardées ou ignorées'), n('garde', 'ignore')], ['❔ ' + T('Sans réponse'), cas.filter(c => aVoir(c) && !repOf(c, C)).length]].filter(x => x[1]);
+  return `<div id="ctlres"><h1 class="long">${T('{m}, vérifié', {m:cap(mois)})}</h1>${verifHtml(ctlEcarts(cas, C), R.gi, true, cas.some(c => aVoir(c) && !repOf(c, C)))}
+  <div class="card" style="margin-top:12px">${l.map(([a, b]) => `<div class="li"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+  ${paye - part >= .005 ? `<h2>${T('Ce que tu as payé, et ce que ça te coûte vraiment')}</h2><div class="card pad"><div class="barre gris"><span>${T('Payé')}</span><u style="width:100%"></u><span class="num">${money(paye)}</span></div><div class="barre"><span>${T('Ta part')}</span><u style="width:${(part / paye * 100).toFixed(1)}%"></u><b class="num">${money(part)}</b></div></div>` : ''}
+  ${due >= .005 ? `<div class="card now" style="margin-top:12px">${nowRow('owed', '👥 ' + T('On te doit'), due)}</div>` : ''}
+  <div style="margin-top:16px"><button class="btn" data-tab="home">OK</button></div>${R.chg === S.chg ? `<div style="margin-top:8px"><button class="btn ghost" data-act="ctlundo">${T('Revenir au contrôle')}</button></div>` : ''}</div>`;
+}
+const feuille = (titre, corps) => openSheet(`<div class="sheethead"><span style="width:60px"></span><b>${titre}</b><button class="link" data-act="close" style="font-weight:600">OK</button></div>${corps}`);
+// Lignes lues dans un relevé, pour vérifier la lecture
+function stmSheet(id) {
+  const s = S.ctl.stms.find(x => x.id === id); if (!s) return; const c = accCur(s.acc);
+  feuille(T('Lignes lues'), `<div class="card">${s.L.map(l => `<div class="li"><span class="grow">${esc(l.nom)}<span class="t2 wrap" style="display:block">${esc(shortDate(l.d))}${l.com ? ' · ' + esc(l.com) : ''}${l.dev ? ' · ' + esc(money(l.dev.amt, l.dev.cur)) : ''}</span></span><span class="num ${l.n > 0 ? 'pos' : ''}">${sgnMoney(l.n, c, 1)}</span></div>`).join('')}</div>${(s.biz || []).length ? `<h2>${T('Lignes pas comprises')}</h2><div class="card pad t2 wrap">${s.biz.map(esc).join('<br>')}</div>` : ''}`);
+}
+// Listes derrière les compteurs : reconnues (avec « Séparer »), sur le prochain relevé, pas vérifiées
+function ctlSheet(k) {
+  const cas = ctlCas().filter(c => c.k === k || (k === 'ok' && c.k === 'carte' && c.sur)), row = (a, b, v, x = '') => `<div class="li"><span class="grow">${a}<span class="t2 wrap" style="display:block">${b}</span></span><span class="num">${v}</span>${x}</div>`;
+  const txt = k === 'ok' ? T('L\'app a retrouvé ces opérations sur tes relevés. Une erreur ? Touche « Séparer ».') : k === 'apres' ? T('Notées trop près de la fin du relevé : l\'app les cherchera sur le suivant.') : T('Ces opérations sont peut-être sur un relevé que tu n\'as pas encore ajouté.');
+  feuille(k === 'ok' ? T('Reconnues') : k === 'apres' ? T('Sur le prochain relevé') : T('Pas vérifiées'), `<p class="t2 wrap" style="margin:6px 4px 12px">${txt}</p>${cas.length ? `<div class="card">${cas.map(c => c.k === 'carte' ? row('💳 ' + T('Prélèvement de la carte'), `${esc(shortDate(c.l.d))} · ${carteTxt(c.l)}`, money(Math.abs(c.l.n), accCur(c.s.acc)))
+    : c.k === 'ok' ? row(c.ts.map(t => esc(opName(t))).join(' + '), `📄 ${c.ls.map(l => esc(l.nom)).join(' + ')} · ${esc(shortDate(c.ls[0].d))} ${c.s.k === 'carte' ? '💳' : ''}`, money(Math.abs(r2(c.ls.reduce((v, l) => v + l.n, 0))), accCur(c.s.acc)), `<button class="link" data-act="pasmeme" data-id="${esc(c.key)}">${T('Séparer')}</button>`)
+      : row(esc(opName(c.t)), `${esc(shortDate(c.t.date))} · ${accMini(c.t.acc)}${c.t.card ? ' ' + cardMini() : ''}`, money(c.t.amount, accCur(c.t.acc)))).join('')}</div>` : `<p class="empty">${T('Rien ici.')}</p>`}`);
+  U.ctlSh = k;
+}
+// Relier à la main une opération et une ligne ; les plus ressemblantes d'abord
+function lierSheet(key) {
+  const cas = ctlCas(), c = cas.find(x => x.key === key); if (!c) return; const t = c.t, cur = accCur(t.acc); U.lier = t.id;
+  feuille(T('Choisis la ligne'), `<p class="t2 wrap" style="margin:6px 4px 12px">${T('Quelle ligne du relevé correspond à « {x} », {a} ?', {x:esc(opName(t)), a:money(t.amount, cur)})}</p><div class="card">${lignesLibres(cas, t).map(x => `<button class="row plain" data-act="lierok" data-id="${esc(x.l.id)}"><div class="grow"><div class="t1">${esc(x.l.nom)}</div><div class="t2">${esc(shortDate(x.l.d))} · ${stmKind(x.s)}</div></div><span class="num">${sgnMoney(x.l.n, cur, 1)}</span></button>`).join('')}</div>`);
+}
+// « Choisir les dépenses à deux » : celles des 35 jours avant le virement ; le total suit chaque choix
+function deuxSheet(key) {
+  const cas = ctlCas(), c = cas.find(x => x.key === key); if (!c) return; const C = S.ctl, moit = new Map(cas.filter(x => x.k === 'moit').map(x => [x.t.id, x])), del = new Set(cas.filter(x => repOf(x) === 'suppr').map(x => x.t.id));
+  const l = S.txs.filter(t => t.kind === 'expense' && !t.adj && !t.hidden && !t.reg && !del.has(t.id) && t.date >= plusJours(c.l.d, -35) && t.date <= plusJours(c.l.d, 3)).sort((a, b) => b.date.localeCompare(a.date));
+  const sim = () => ctlSim(cas.filter(o => o !== c), () => ({due:owed(), n:nDeux(), m:new Map(S.txs.map(t => [t.id, t.part == null ? null : dueOf(t)]))})), paye = t => moit.has(t.id) ? Math.abs(moit.get(t.id).l.n) : t.amount;
+  const tot = w => { const ec = r2(c.l.n - w.due); return `${T('On te doit {a} · reçu {b}', {a:sgnMoney(w.due), b:money(c.l.n)})}<br>${centimes(ec, w.n) ? '✅ ' + T('Le compte est juste.') : ec > 0 ? T('Tu as reçu {x} de plus : une dépense à deux manque peut-être.', {x:money(ec)}) : T('Tu as reçu {x} de moins : une dépense est peut-être cochée en trop.', {x:money(-ec)})}`; }, w = sim();
+  feuille(T('Dépenses à deux'), `<div class="card pad" id="deuxtot" role="status" style="position:sticky;top:52px;z-index:1;font-weight:600;box-shadow:0 0 0 1px var(--sep)">${tot(w)}</div><small class="note" style="margin:8px 4px 12px">${T('Coche ce que tu as payé pour deux : la moitié est comptée dans tes dépenses, l\'autre moitié t\'est due.')}</small>
+  <div class="card">${l.map(t => `<label class="row plain"><input type="checkbox" data-deux="${esc(t.id)}" ${w.m.get(t.id) != null ? 'checked' : ''} ${t.part != null ? 'disabled' : ''} class="coche"><div class="grow"><div class="t1">${esc(opName(t))}</div><div class="t2">${esc(shortDate(t.date))} · ${T('payé {x}', {x:esc(money(paye(t), accCur(t.acc)))})}</div></div><span class="num" data-part="${esc(t.id)}">${w.m.get(t.id) ? money(w.m.get(t.id)) : ''}</span></label>`).join('') || `<p class="empty">${T('Aucune dépense dans cette période.')}</p>`}</div>`);
+  sheet.querySelectorAll('[data-deux]').forEach(i => i.onchange = () => { const id = i.dataset.deux, k = moit.get(id);
+    if (k) { if (i.checked) C.rep[k.key] = {...C.rep[k.key], r:1}; else delete C.rep[k.key]; } else { C.two = C.two.filter(x => x !== id); if (i.checked) C.two.push(id); }
+    save(true); const w = sim(); $('#deuxtot').innerHTML = tot(w); sheet.querySelectorAll('[data-part]').forEach(e => { const v = w.m.get(e.dataset.part); e.textContent = v ? money(v) : ''; }); render(); });
+}
+const ctlBack = () => { U.tab = U.ctlFrom || 'more'; render(); scTo(U.ctlY || 0); };
+// Les boutons de l'écran de contrôle (data-act)
+function ctlAct(a, id, b) {
+  const C = S.ctl, go = () => { save(true); render(); };
+  if (a === 'ctl') { Object.assign(U, {ctlFrom:U.tab === 'home' ? 'home' : 'more', ctlY:scY(), ctlKo:[], ctlVue:false, tab:'ctl'}); render(); scTo(0); }
+  else if (a === 'ctlvue') { U.ctlVue = true; render(); scTo(0); }
+  else if (a === 'ctlback') ctlBack();
+  else if (a === 'ctlpdf') $('#filePdf').click();
+  else if (a === 'ctlundo') { S = JSON.parse(U.ctlRes.snap); U.ctlRes = null; go(); scTo(0); }
+  else if (a === 'ctlcorr') { const R = U.ctlRes, i = R.C.stms.findIndex(s => s.id === id), v = ctlEcarts(R.cas, R.C)[i], ac = S.accounts.find(x => x.id === v.s.acc), t = addCorr(ac, r2(balance(ac.id) - (v.ec - R.gi[i] - v.ma)), plusJours(v.s.du, -1)); if (!t) return; ctlEc(R.cas, R.C); save(); R.chg = S.chg; render(); toast(T('Solde corrigé'), () => { S.txs = S.txs.filter(x => x !== t); ctlEc(R.cas, R.C); save(); R.chg = S.chg; render(); toast(T('Correction annulée')); }); }
+  else if (!C) return;
+  else if (a === 'stmlines') stmSheet(id);
+  else if (a === 'stmdel') { C.stms = C.stms.filter(s => s.id !== id); U.ctlKo = []; if (!C.stms.length) delete S.ctl; go(); }
+  else if (a === 'ctlgo') { C.step = 'ctl'; U.ctlKo = []; go(); scTo(0); }
+  else if (a === 'ctlrel') { C.step = 'lus'; go(); scTo(0); }
+  else if (a === 'ctlstop') ask(T('Abandonner ce contrôle ? Tes réponses sont effacées, tes opérations restent comme avant.'), T('Abandonner'), () => { delete S.ctl; go(); scTo(0); });
+  else if (a === 'ctlend') { const n = ctlCas().filter(c => aVoir(c) && !repOf(c)).length; if (n) ask(Tn(n, '{n} ligne n\'a pas de réponse : elle restera comme elle est.', '{n} lignes n\'ont pas de réponse : elles resteront comme elles sont.'), T('Terminer quand même'), ctlFinish, true); else ctlFinish(); }
+  else if (a === 'ctllist') ctlSheet(b.dataset.k);
+  else if (a === 'ctlnext') { const e = document.querySelector('#app .cas[data-k]:not(.vue)'); if (e) scTo(scY() + e.getBoundingClientRect().top - 60); }
+  else if (a === 'rep' || a === 'rep0') { const n = a === 'rep' ? +b.dataset.r : 0, x = {...C.rep[id]}; if (n) x.r = n; else delete x.r; C.rep[id] = x; go(); const e = [...document.querySelectorAll('#app .cas [data-act=rep]')].find(e => e.dataset.id === id); if (e) e.focus({preventScroll:true}); }
+  else if (a === 'repsw') { const k = b.dataset.k, on = b.getAttribute('aria-checked') !== 'true'; C.rep[id] = {...C.rep[id], [k]:on ? 1 : 0}; go(); }
+  else if (a === 'repall') { const ks = b.dataset.k.split(','); for (const c of ctlCas()) if (ks.includes(c.k) && aVoir(c) && !c.dec && !repOf(c)) C.rep[c.key] = {...C.rep[c.key], r:1}; go(); }
+  else if (a === 'pasmeme') { const c = ctlCas().find(x => x.key === id); if (!c) return; for (const t of c.ts || [c.t]) for (const l of c.ls || [c.l]) { C.oui = C.oui.filter(x => x[0] !== t.id || x[1] !== l.id); C.non.push([t.id, l.id]); } delete C.rep[id]; go(); if (scrim.classList.contains('open')) { const y = sheet.scrollTop; ctlSheet(U.ctlSh); sheet.scrollTop = y; } }
+  else if (a === 'lier') lierSheet(id);
+  else if (a === 'lierok') { C.non = C.non.filter(x => x[0] !== U.lier || x[1] !== id); C.oui.push([U.lier, id]); closeSheet(); go(); toast(T('Relié')); }
+  else if (a === 'deuxpick') deuxSheet(id);
+}
+const CTL_ACT = /^(ctl|rep|stm(lines|del)$|pasmeme$|lier|deuxpick$)/;
+
 /* ---------- Import depuis l'ancienne app « Gestion des dépenses et budget » (.mmbackup) ---------- */
 const MMB_LABEL = {DefaultHome:'Maison', DefaultProducts:'Produits', DefaultCafe:'Café', DefaultHealth:'Santé', DefaultTransport:'Transport', DefaultLeisure:'Loisirs', DefaultSport:'Sport', DefaultFamily:'Famille', DefaultEducation:'Éducation', DefaultPresents:'Cadeaux', other_expense:'Autre', DefaultSalary:'Salaire', DefaultPresent:'Cadeau', DefaultPercents:'Intérêts', other_income:'Autre'};
 const MMB_MAP = {DefaultHome:'Logement', DefaultProducts:'Alimentation||Courses', DefaultCafe:'Alimentation||Restaurant', DefaultHealth:'Santé', DefaultTransport:'Transport', DefaultLeisure:'Loisirs', DefaultSport:'Loisirs||Sport', DefaultFamily:'Famille', DefaultEducation:'Famille||École', DefaultPresents:'Shopping||Cadeaux', other_expense:'Divers||Autres', DefaultSalary:'Salaire||Salaire net', DefaultPresent:'Divers||Cadeaux reçus', DefaultPercents:'Placements||Intérêts', other_income:'Divers||Autres'};
@@ -1511,15 +2085,22 @@ async function exportJSON() { const ok = await shareFile(`${T('finances-sauvegar
 function exportCSV() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', sep = LANG === 'en' ? ',' : ';', d2 = v => dstr(v.toFixed(2));
   const KT = {expense:T('Dépense'), income:T('Revenu'), transfer:T('Virement')};
-  const lines = [[T('Date'), T('Type'), T('Montant'), T('Devise'), T('Montant EUR'), T('Montant payé'), T('Devise payée'), T('Catégorie'), T('Sous-catégorie'), T('Compte'), T('Libellé')].join(sep)];
+  const lines = [[T('Date'), T('Type'), T('Montant'), T('Devise'), T('Montant EUR'), T('Montant payé'), T('Devise payée'), T('Catégorie'), T('Sous-catégorie'), T('Compte'), T('Libellé'), T('Payé avec'), T('Ma part')].join(sep)];
   for (const t of S.txs.filter(t => !t.hidden).sort((a, b) => a.date.localeCompare(b.date))) { const c = cat(t.cat), tp = topOf(t.cat);
-    lines.push([t.date, t.adj ? T('Correction') : KT[t.kind], d2(t.kind === 'expense' ? -t.amount : t.amount), accCur(t.acc), d2(t.kind === 'expense' ? -eurOf(t) : eurOf(t)), t.fx ? d2(t.fx.amt) : '', t.fx ? t.fx.cur : '', tp ? tp.name : '', c && c !== tp ? c.name : '', t.kind === 'transfer' ? accName(t.acc) + ' → ' + accName(t.acc2) : accName(t.acc), t.note].map(q).join(sep)); }
+    lines.push([t.date, t.adj ? T('Correction') : t.rb ? T('Remboursement') : KT[t.kind], d2(t.kind === 'expense' ? -t.amount : t.amount), accCur(t.acc), d2(t.kind === 'expense' ? -eurOf(t) : eurOf(t)), t.fx ? d2(t.fx.amt) : '', t.fx ? t.fx.cur : '', tp ? tp.name : '', c && c !== tp ? c.name : '', t.kind === 'transfer' ? accName(t.acc) + ' → ' + accName(t.acc2) : accName(t.acc), t.note, t.card ? T('Carte') : t.kind === 'expense' && !t.adj && hasCard(t.acc) ? T('Compte') : '', t.part != null ? d2(-t.part) : ''].map(q).join(sep)); }
   shareFile(`${T('finances-operations')}-${today()}.csv`, 'text/csv', '﻿' + lines.join('\r\n'));
 }
 
 /* ---------- Nouveautés et tutoriel ---------- */
 // Nouveautés de chaque version : [emoji, titre, explication]
 const CHANGELOG = [
+  ['1.9.0', '30/12/2026', [
+    ['📄', 'Contrôle du mois avec tes relevés', "Réglages → Contrôler le mois avec mes relevés : choisis les PDF du compte et de la carte. L'app les lit sur ton téléphone et te montre ce qui est en trop, oublié ou d'un autre montant. Rien ne change sans ton accord."],
+    ['💳', 'Payé par carte', "Dans la fiche d'une dépense, choisis « Compte » ou « Carte ». Tout reste sur ton compte courant, et le prélèvement de la carte n'est jamais compté deux fois."],
+    ['👥', 'Dépenses à deux', "Tu paies tout et on te rembourse la moitié ? Active « À deux » : seule ta part compte dans tes dépenses, et l'app additionne ce qu'on te doit. Le remboursement n'est pas compté comme un revenu."],
+    ['🏦', 'Sous le Disponible', "L'accueil montre l'argent vraiment à la banque, ce que la carte va prélever, ce qui est noté mais pas encore prélevé, et ce qu'on te doit."],
+    ['🔒', 'Verrou', "L'app ne peut pas envoyer tes données à un autre site. Elle contacte seulement son propre site, pour les mises à jour, et le service des taux de change."],
+  ]],
   ['1.8.3', '26/12/2026', [
     ['📌', 'Barre d\'onglets fixe', "Sur iPhone, la barre d'onglets ne suit plus l'écran quand tu fais défiler : elle reste collée en bas."],
   ]],
@@ -1592,7 +2173,7 @@ const TOUR = [
   {tab:'home', el:'#tabs .add span', round:1, title:'Ajouter', text:"Le + ajoute une dépense, un revenu ou un virement en quelques secondes, même payé dans une autre devise. Il manque une sous-catégorie ? « + Ajouter » la crée sur place."},
   {tab:'list', el:'#tabs [data-tab=list]', title:'Opérations', text:"Tout l'historique, jour par jour. Cherche et filtre par type, catégorie ou compte. Touche une opération pour la modifier, ou « Sélectionner » pour en reclasser plusieurs d'un coup."},
   {tab:'accounts', sub:'accounts', el:'#tabs [data-tab=accounts]', title:'Suivi', text:"Comptes : soldes, patrimoine et graphiques sur 12 mois. Budgets : un budget par catégorie et ce qu'il te reste à dépenser."},
-  {tab:'more', el:'#tabs [data-tab=more]', title:'Réglages', text:"Comptes, catégories (ordre, couleurs, sous-catégories), opérations récurrentes, devises, import du relevé bancaire ou de l'ancienne app, et sauvegarde."},
+  {tab:'more', el:'#tabs [data-tab=more]', title:'Réglages', text:"Comptes, catégories (ordre, couleurs, sous-catégories), opérations récurrentes, devises, contrôle du mois avec tes relevés, import de l'ancienne app, et sauvegarde."},
   {tab:'home', title:"C'est parti 🎉", text:"Tes données restent uniquement sur ce téléphone : pense à exporter une sauvegarde de temps en temps (Réglages → Sauvegarde). Tu peux revoir ce tutoriel dans Réglages → Aide."},
 ];
 function startTour() { tourI = 0; U.back = null; U.open = null; U.selMode = false; U.sel.clear(); U.allTime = false; showStep(); }
@@ -1641,6 +2222,7 @@ addEventListener('popstate', () => {
   else if (U.selMode) { U.selMode = false; U.sel.clear(); render(); }
   else if (U.back) goBack();
   else if (U.tab === 'cats') { U.tab = 'more'; render(); scTo(U.moreY || 0); }
+  else if (U.tab === 'ctl') ctlBack();
   else if (U.tab !== 'home') { U.tab = 'home'; U.open = null; U.allTime = false; render(); scTo(0); }
   syncGuard();
 });
@@ -1653,7 +2235,8 @@ document.addEventListener('click', e => {
   const pb = e.target.closest('[data-pop]'); if (pb) { popAct(pb.dataset.pop); return; } if (pop.contains(e.target)) return;
   const tab = e.target.closest('[data-tab],[data-goto]'); if (tab) { dropFocus(); if (tab.dataset.goto === 'cats') U.moreY = scY(); U.tab = tab.dataset.tab || tab.dataset.goto; if (tab.dataset.goto === 'accounts') U.sub = 'accounts'; if (U.back) { U.back = null; U.fcat = ''; U.kind = 'all'; } U.selMode = false; U.sel.clear(); U.allTime = false; U.open = null; render(); scTo(0); return; }
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
-  if (sheet.contains(b) && PK && ['fkind', 'fpick', 'fsub', 'fnewcat', 'fnewsub', 'faddx'].includes(a)) PK.read();
+  if (sheet.contains(b) && PK && ['fkind', 'fpick', 'fsub', 'fnewcat', 'fnewsub', 'faddx', 'fcard', 'ftwo', 'frb'].includes(a)) PK.read();
+  if (CTL_ACT.test(a)) { ctlAct(a, id, b); return; }
   switch (a) {
     case 'prev': U.month = shiftMonth(U.month, U.per === 'year' ? -12 : -1); U.open = null; render(); break;
     case 'next': U.month = shiftMonth(U.month, U.per === 'year' ? 12 : 1); U.open = null; render(); break;
@@ -1699,7 +2282,11 @@ document.addEventListener('click', e => {
     case 'new': txForm(); break;
     case 'edit': txForm(S.txs.find(t => t.id === id)); break;
     case 'close': closeSheet(); break;
-    case 'fkind': if (F.kind !== b.dataset.k) { F.kind = b.dataset.k; F.cat = null; F.pick = null; F.adding = null; } drawForm(); break;
+    case 'fkind': if (F.kind !== b.dataset.k) { F.kind = b.dataset.k; F.cat = null; F.pick = null; F.adding = null; F.two = false; F.rb = undefined; if (!F.id) F.card = F.kind === 'expense' && S.lastCard && hasCard(F.acc) ? 1 : undefined; } drawForm(); break;
+    case 'fcard': F.card = b.dataset.k === '1' ? 1 : undefined; drawForm(); break;
+    case 'ftwo': F.two = !F.two; F.pt = ''; drawForm(); break;
+    case 'frb': F.rb = F.rb ? undefined : 1; drawForm(); break;
+    case 'now': nowSheet(b.dataset.k); break;
     case 'fpick': { const st = PK.st; st.pick = id; st.adding = null; st.cat = subsOf(id).some(s => s.id === st.cat) ? st.cat : id; PK.draw(); break; }
     case 'fsub': { const st = PK.st; st.cat = st.cat === id ? st.pick : id; PK.draw(); break; }
     case 'fnewcat': PK.st.adding = 'cat'; PK.draw(); focusNew(); break;
@@ -1731,10 +2318,12 @@ document.addEventListener('click', e => {
     case 'wipe': ask(T('Effacer toutes les opérations, comptes, budgets et règles de cet appareil ? Pense à exporter une sauvegarde avant.'), T('Tout effacer'), () => { S = freshState(false); migrate(); save(); render(); toast(T('Données effacées')); }); break;
   }
 });
-document.addEventListener('input', e => { if (F && ['famt', 'fdeb', 'famt2'].includes(e.target.id) && e.target.id === 'famt') { readForm(); const bx = $('#fxbox'); if (bx) { const ph = fxBox(); const tmp = document.createElement('div'); tmp.innerHTML = ph; const n = tmp.querySelector('input'), o = bx.querySelector('input'); if (n && o) { o.placeholder = n.placeholder; const sm = bx.querySelectorAll('small'), sn = tmp.querySelectorAll('small'); sm.forEach((x, i) => sn[i] && (x.innerHTML = sn[i].innerHTML)); } else bx.innerHTML = ph; } } if (e.target.id === 'q') { U.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (_) {} } });
+document.addEventListener('input', e => { if (F && (e.target.id === 'famt' || e.target.id === 'fpart') && $('#fpart')) { readForm(); twoLive(); } if (F && ['famt', 'fdeb', 'famt2'].includes(e.target.id) && e.target.id === 'famt') { readForm(); const bx = $('#fxbox'); if (bx) { const ph = fxBox(); const tmp = document.createElement('div'); tmp.innerHTML = ph; const n = tmp.querySelector('input'), o = bx.querySelector('input'); if (n && o) { o.placeholder = n.placeholder; const sm = bx.querySelectorAll('small'), sn = tmp.querySelectorAll('small'); sm.forEach((x, i) => sn[i] && (x.innerHTML = sn[i].innerHTML)); } else bx.innerHTML = ph; } } if (e.target.id === 'q') { U.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (_) {} } });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (F && sheet.contains(t) && ['fcur', 'facc1', 'facc2'].includes(t.id)) { const was = F.cur === accCur(F.acc); readForm(); if (t.id === 'facc1' && was) F.cur = accCur(F.acc); F.deb = ''; F.amt2 = ''; drawForm(); return; }
+  if (F && sheet.contains(t) && ['fcur', 'facc1', 'facc2'].includes(t.id)) { const was = F.cur === accCur(F.acc); readForm(); if (t.id === 'facc1') { if (was) F.cur = accCur(F.acc); if (!F.id && F.kind === 'expense') F.card = S.lastCard && hasCard(F.acc) ? 1 : undefined; else if (!hasCard(F.acc)) F.card = undefined; } F.deb = ''; F.amt2 = ''; drawForm(); return; }
+  if (S.ctl && U.tab === 'ctl' && t.dataset.stm) { S.ctl.stms.find(s => s.id === t.dataset.stm).acc = t.value; save(true); render(); return; }
+  if (S.ctl && U.tab === 'ctl' && t.dataset.ic && !sheet.contains(t)) { S.ctl.rep[t.dataset.ic] = {...S.ctl.rep[t.dataset.ic], cat:t.value}; save(true); render(); return; }
   if (t.id === 'fcat') { U.fcat = t.value; render(); }
   if (t.id === 'facc') { U.facc = t.value; render(); }
   if (t.id === 'bkevery') { S.bkEvery = +t.value; save(true); render(); }
@@ -1742,6 +2331,7 @@ document.addEventListener('change', e => {
 });
 $('#fileCsv').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { startImport(await readFileText(f)); } catch (err) { toast(T('Lecture impossible')); } });
 $('#fileMmb').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await startMmb(f); } catch (err) { toast(err.message || T('Lecture impossible')); } });
+$('#filePdf').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) readPdfs(f); });
 $('#fileJson').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const d = JSON.parse(await f.text()); if (!d.cats || !d.txs) throw 0; ask(Tn(d.txs.length, 'Remplacer les données actuelles par cette sauvegarde ({n} opération) ?', 'Remplacer les données actuelles par cette sauvegarde ({n} opérations) ?'), T('Restaurer'), () => { S = d; migrate(); syncDefaults(); S.chg = 0; save(true); render(); toast(T('Sauvegarde restaurée')); }); } catch (err) { toast(T('Fichier de sauvegarde invalide')); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.classList.contains('open')) { popAct(tourI >= 0 ? 'skip' : 'ok'); return; } if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'famt') saveTx(); if (e.key === 'Enter' && e.target.id === 'fnewname' && !e.isComposing) { e.preventDefault(); quickAdd(); } });
